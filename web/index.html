@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="پنل مدیریتی بهارنکو پلاس">
+  <meta name="theme-color" content="#0175C2">
+
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="بهارنکو پلاس">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>بهارنکو پلاس</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #F7F8FC;
+    }
+    input:focus,
+    textarea:focus,
+    flt-text-editing-host:focus,
+    flt-text-editing-host input:focus {
+      outline: none !important;
+      box-shadow: none !important;
+    }
+  </style>
+</head>
+<body>
+  <script>
+    (function () {
+      var lang = (navigator.language || 'fa').toLowerCase();
+      var isFa = lang.indexOf('fa') === 0;
+      document.title = isFa ? 'بهارنکو پلاس' : 'Baharnako Plus';
+      var apple = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+      if (apple) apple.setAttribute('content', isFa ? 'بهارنکو پلاس' : 'Baharnako Plus');
+    })();
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+// Stage1 barrel — shared
+
+export 'package:smart_admin_app/shared/authentication/pages/signin_view.dart';
+export 'package:smart_admin_app/shared/authentication/pages/signup_view.dart';
+export 'package:smart_admin_app/shared/authentication/pages/role_selection_view.dart';
+export 'package:smart_admin_app/shared/authentication/pages/otp_verification_view.dart';
+export 'package:smart_admin_app/shared/authentication/pages/fallback_login_view.dart';
+export 'package:smart_admin_app/shared/authentication/pages/complete_profile_view.dart';
+export 'package:smart_admin_app/shared/authentication/pages/session_unlock_view.dart';
+export 'package:smart_admin_app/shared/onboarding/pages/splash_screen.dart';
+export 'package:smart_admin_app/shared/onboarding/pages/onboarding_screen.dart';
+export 'package:smart_admin_app/shared/not_found/pages/not_found_view.dart';
+export 'package:smart_admin_app/shared/auth_policy/pages/auth_policy_mfa_otp_view.dart';
+export 'package:smart_admin_app/shared/auth_policy/pages/auth_policy_password_view.dart';
+export 'package:smart_admin_app/shared/auth_policy/pages/auth_policy_password_setup_view.dart';
+export 'package:smart_admin_app/shared/form_builder/pages/form_builder_public_fill_view.dart';
+export 'package:smart_admin_app/shared/center_desk/desk_persona.dart';
+export 'package:smart_admin_app/shared/my_wallet_responsive_view/pages/my_wallet_responsive_view.dart';
+export 'package:smart_admin_app/shared/matchmaking/pages/couple_intro_view.dart';
+export 'package:smart_admin_app/shared/matchmaking/pages/smart_search_mobile_view.dart';
+export 'package:smart_admin_app/shared/matchmaking/pages/views/case_detail_view.dart';
+export 'package:smart_admin_app/shared/matchmaking/pages/views/case_detail_mobile_view.dart';
+export 'package:smart_admin_app/shared/matchmaking/pages/views/smart_search_desktop_view.dart';
+export 'package:smart_admin_app/shared/matchmaking/pages/strictness_result/strictness_result_view.dart';
+export 'package:smart_admin_app/shared/matchmaking/pages/strictness_result/strictness_result_mobile_view.dart';
+export 'package:smart_admin_app/shared/matchmaking/pages/strictness_result/strictness_result_section.dart';
+export 'package:smart_admin_app/shared/smart_match_dashboard/pages/smart_match_dashboard_view.dart';
+export 'package:smart_admin_app/shared/matchmaking/pages/compatibility_report/compatibility_report_view.dart';
+export 'package:smart_admin_app/shared/personality_tests/pages/personality_test_result_view.dart';

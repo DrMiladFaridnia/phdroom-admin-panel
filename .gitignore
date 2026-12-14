@@ -1,0 +1,96 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# Flutter/Dart/Pub related
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+
+# Symbolication related
+app.*.symbols
+
+# Obfuscation related
+app.*.map.json
+
+# Android Studio will place build artifacts here
+/android/app/debug
+/android/app/profile
+/android/app/release
+
+# Release signing secrets — never commit
+/android/key.properties
+/android/keystore/*.jks
+/android/keystore/*.keystore
+**/*.jks
+**/*.keystore
+
+# Stage3 local scratch
+_analyze_*.txt
+_build_*.txt
+_run_*.txt
+
+# Vendored package build outputs
+packages/**/build/
+packages/**/.dart_tool/
+third_party/**/build/
+third_party/**/.dart_tool/
+third_party/**/example/**/build/
+
+
+# cleanup patterns 2026-12-08
+*_out.txt
+*_err.txt
+*.log
+*_dump.txt
+check_*.txt
+*_report.json
+resp.json
+data.json
+analyze_*.txt
+flutter_*.txt
+*_analyze*.txt
+*_build_web*.txt
+tools_route_audit.txt
+_build_web*.txt
+_run_chrome.txt
+jwt.tmp
+
+
+# pushed-clean extras
+.env
+*.pem
+*.p12
+*.jks
+*.keystore
+node_modules/
+build/
+.dart_tool/
+__pycache__/
+*.pyc
+venv/
+.venv/
+.pytest_cache/
+.idea/
+.vscode/

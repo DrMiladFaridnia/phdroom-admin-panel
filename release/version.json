@@ -1,0 +1,28 @@
+{
+  "_comment": "DEPRECATED for بهارنکو پلاس — use version_admin.json. This file is reserved for جانا on the server as media/app_assets/version.json.",
+  "ios": {
+    "changelog": [],
+    "message": "",
+    "version_name": "",
+    "version_code": 0,
+    "mode": "link",
+    "ipa_url": ""
+  },
+  "web": {
+    "mode": "soft",
+    "message": "وب جانا ۱.۰.۰ (20261213a)",
+    "build_id": "20261213a",
+    "version_name": "1.0.0-web",
+    "changelog": ["برند جانا"]
+  },
+  "android": {
+    "version_code": 9,
+    "apk_size_bytes": 0,
+    "force_below": 0,
+    "mode": "soft",
+    "apk_url": "jana.apk",
+    "version_name": "1.0.0",
+    "message": "نسخهٔ ۱.۰.۰ جانا (بیلد ۹)",
+    "changelog": ["برند جانا"]
+  }
+}

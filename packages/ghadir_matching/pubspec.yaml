@@ -1,0 +1,10 @@
+name: ghadir_matching
+description: GW4-05 C-09 matching action codes + staff API (no new top-level menu).
+version: 0.0.1
+publish_to: none
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+
+dependencies:
+  dio: ^5.4.0

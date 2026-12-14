@@ -1,0 +1,312 @@
+// دیالوگ مدیریت قواعد هشدار امنیتی برای یک مرکز/موسسه (بدون صفحهٔ جدا).
+
+import 'package:audit_trail/audit_trail.dart';
+import 'package:flutter/material.dart';
+import 'package:tenancy/tenancy.dart';
+
+import '../../../core/theme/theme.dart';
+import '../../../services/api_client.dart';
+import '../../../services/services/toast_service.dart';
+import '../../../widgets/commerce_admin/admin_dialog_shell.dart';
+import '../../../widgets/commerce_admin/admin_ui_kit.dart';
+import '../../customer/dialog_kit/dialog_kit.dart';
+
+Future<void> showAlertRulesDialog(
+  BuildContext context, {
+  required int centerId,
+  required int regionId,
+  required String scopeTitle,
+}) {
+  return showAdminDialog<void>(
+    context,
+    title: 'قواعد هشدار',
+    subtitle: scopeTitle,
+    icon: Icons.notification_important_outlined,
+    width: 720,
+    height: 640,
+    body: _AlertRulesBody(centerId: centerId, regionId: regionId),
+    actions: [
+      KitSecondaryButton(
+        label: 'بستن',
+        onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
+      ),
+    ],
+  );
+}
+
+class _AlertRulesBody extends StatefulWidget {
+  const _AlertRulesBody({
+    required this.centerId,
+    required this.regionId,
+  });
+
+  final int centerId;
+  final int regionId;
+
+  @override
+  State<_AlertRulesBody> createState() => _AlertRulesBodyState();
+}
+
+class _AlertRulesBodyState extends State<_AlertRulesBody> {
+  late final AuditTrailRepository _repo = AuditTrailRepositoryImpl(
+    dio: ApiClient().dio,
+    tenant: TenantContext(
+      centerId: widget.centerId,
+      regionId: widget.regionId,
+    ),
+  );
+
+  final _busy = ValueNotifier<bool>(false);
+  final _eventTypeCtrl = TextEditingController(text: 'login_failed');
+  final _thresholdCtrl = TextEditingController(text: '5');
+  final _windowCtrl = TextEditingController(text: '300');
+  final _roleCtrl = TextEditingController();
+
+  bool _loading = true;
+  String? _error;
+  List<AlertRuleEntry> _rules = [];
+  bool _isActive = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _busy.dispose();
+    _eventTypeCtrl.dispose();
+    _thresholdCtrl.dispose();
+    _windowCtrl.dispose();
+    _roleCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    final result = await _repo.listAlertRules();
+    if (!mounted) return;
+    result.fold(
+      (f) => setState(() {
+        _loading = false;
+        _error = f.message;
+      }),
+      (page) => setState(() {
+        _loading = false;
+        _rules = page.items;
+      }),
+    );
+  }
+
+  Future<void> _create() async {
+    final threshold = int.tryParse(_thresholdCtrl.text.trim()) ?? 0;
+    final window = int.tryParse(_windowCtrl.text.trim()) ?? 0;
+    final eventType = _eventTypeCtrl.text.trim();
+    if (eventType.isEmpty || threshold < 1 || window < 1) {
+      ToastService().showError(
+        context,
+        'نوع رویداد، آستانه و پنجره را درست وارد کنید',
+      );
+      return;
+    }
+    _busy.value = true;
+    final draft = AlertRuleEntry(
+      id: 0,
+      eventType: eventType,
+      threshold: threshold,
+      windowSeconds: window,
+      notifyRoleCode: _roleCtrl.text.trim(),
+      channel: 'in_app',
+      isActive: _isActive,
+      centerId: widget.centerId,
+      regionId: widget.regionId,
+    );
+    final result = await _repo.createAlertRule(draft);
+    if (!mounted) return;
+    _busy.value = false;
+    result.fold(
+      (f) => ToastService().showError(context, f.message),
+      (_) {
+        ToastService().showSuccess(context, 'قاعده ثبت شد');
+        _load();
+      },
+    );
+  }
+
+  Future<void> _toggleActive(AlertRuleEntry rule) async {
+    final result = await _repo.patchAlertRule(
+      rule.id,
+      patch: {'is_active': !rule.isActive},
+    );
+    if (!mounted) return;
+    result.fold(
+      (f) => ToastService().showError(context, f.message),
+      (_) => _load(),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error != null) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              _error!,
+              style: AdminText.ts(13, FontWeight.w600, context.error),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            KitSecondaryButton(label: 'تلاش مجدد', onPressed: _load),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'قواعد موجود',
+          style: AdminText.ts(14, FontWeight.w800, context.onSurface),
+        ),
+        const SizedBox(height: 8),
+        Expanded(
+          child: _rules.isEmpty
+              ? Center(
+                  child: Text(
+                    'هنوز قاعده‌ای ثبت نشده',
+                    style: AdminText.ts(
+                      13,
+                      FontWeight.w500,
+                      context.onSurfaceVariant,
+                    ),
+                  ),
+                )
+              : ListView.separated(
+                  itemCount: _rules.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (context, i) {
+                    final r = _rules[i];
+                    return Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: context.surfaceContainerLowest,
+                        borderRadius:
+                            BorderRadius.circular(AdminTokens.radiusSm),
+                        border: Border.all(
+                          color: context.outlineVariant.withValues(alpha: 0.7),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  r.eventType,
+                                  style: AdminText.ts(
+                                    13.5,
+                                    FontWeight.w700,
+                                    context.onSurface,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'آستانه ${r.threshold} / ${r.windowSeconds}ث · نقش: ${r.notifyRoleCode.isEmpty ? '—' : r.notifyRoleCode}',
+                                  style: AdminText.ts(
+                                    12,
+                                    FontWeight.w500,
+                                    context.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Switch(
+                            value: r.isActive,
+                            onChanged: (_) => _toggleActive(r),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+        ),
+        const SizedBox(height: 12),
+        Divider(color: context.outlineVariant.withValues(alpha: 0.6)),
+        const SizedBox(height: 8),
+        Text(
+          'افزودن قاعده',
+          style: AdminText.ts(14, FontWeight.w800, context.onSurface),
+        ),
+        const SizedBox(height: 8),
+        KitTextField(
+          controller: _eventTypeCtrl,
+          label: 'نوع رویداد',
+          hint: 'مثل login_failed',
+          icon: Icons.event_note_outlined,
+          ltr: true,
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: KitTextField(
+                controller: _thresholdCtrl,
+                label: 'آستانه',
+                icon: Icons.speed_outlined,
+                keyboardType: TextInputType.number,
+                ltr: true,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: KitTextField(
+                controller: _windowCtrl,
+                label: 'پنجره (ثانیه)',
+                icon: Icons.timer_outlined,
+                keyboardType: TextInputType.number,
+                ltr: true,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        KitTextField(
+          controller: _roleCtrl,
+          label: 'کد نقش اطلاع‌رسانی',
+          hint: 'اختیاری',
+          icon: Icons.badge_outlined,
+          ltr: true,
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(
+            'فعال',
+            style: AdminText.ts(13, FontWeight.w600, context.onSurface),
+          ),
+          value: _isActive,
+          onChanged: (v) => setState(() => _isActive = v),
+        ),
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: AdminPrimaryButton(
+            busy: _busy,
+            label: 'ثبت قاعده',
+            onPressed: _create,
+          ),
+        ),
+      ],
+    );
+  }
+}

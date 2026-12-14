@@ -1,0 +1,37 @@
+{
+    "ios":  {
+                "changelog":  [
+
+                              ],
+                "message":  "",
+                "version_name":  "",
+                "version_code":  0,
+                "mode":  "link",
+                "ipa_url":  ""
+            },
+    "web":  {
+                "mode":  "soft",
+                "message":  "وب بهارنکو پلاس ۱.۰.۰ (20261213a)",
+                "build_id":  "20261213a",
+                "version_name":  "1.0.0-web",
+                "changelog":  [
+                                  "برند بهارنکو پلاس",
+                                  "اسپلش نصبی",
+                                  "پنل جدا از جانا"
+                              ]
+            },
+    "android":  {
+                    "version_code":  9,
+                    "apk_size_bytes":  22217426,
+                    "force_below":  0,
+                    "mode":  "soft",
+                    "apk_url":  "bahar-neko-plus.apk",
+                    "version_name":  "1.0.0",
+                    "message":  "نسخهٔ ۱.۰.۰ بهارنکو پلاس (بیلد ۹)",
+                    "changelog":  [
+                                      "برند و آیکون بهارنکو پلاس",
+                                      "اسپلش ویدیویی روی اپ نصبی",
+                                      "بدون ثبت‌نام عمومی"
+                                  ]
+                }
+}

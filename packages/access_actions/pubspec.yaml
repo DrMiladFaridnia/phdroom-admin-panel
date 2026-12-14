@@ -1,0 +1,18 @@
+name: access_actions
+description: AccessAction client — ActionChecker, ActionGate, repositories.
+publish_to: "none"
+version: 0.1.0
+
+environment:
+  sdk: ">=3.12.1 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ">=2.6.1 <4.0.0"
+  tenancy:
+    path: ../tenancy
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

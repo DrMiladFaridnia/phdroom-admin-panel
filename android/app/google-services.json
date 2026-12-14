@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "531866791023",
+    "project_id": "hatef-913c3",
+    "storage_bucket": "hatef-913c3.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:531866791023:android:50fd7773d2829d67c1719a",
+        "android_client_info": {
+          "package_name": "com.acnoo.adminpro"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA_eO59CQBNNVaehkMbhL6OQ9h5yRTkIzs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

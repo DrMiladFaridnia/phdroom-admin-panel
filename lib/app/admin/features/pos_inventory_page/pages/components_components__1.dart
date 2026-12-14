@@ -1,0 +1,11 @@
+export 'package:smart_admin_app/app/admin/features/pos_inventory_page/pages/data_table/discount.dart';
+export 'package:smart_admin_app/app/admin/features/pos_inventory_page/pages/data_table/qty.dart';
+export 'package:smart_admin_app/app/admin/features/pos_inventory_page/pages/data_table/tax.dart';
+export 'package:smart_admin_app/app/admin/features/pos_inventory_page/pages/field/amount.dart';
+export 'package:smart_admin_app/app/admin/features/pos_inventory_page/pages/field/field.dart';
+export 'package:smart_admin_app/app/admin/features/pos_inventory_page/pages/purchase_field/date.dart';
+export 'package:smart_admin_app/app/admin/features/pos_inventory_page/pages/purchase_field/payment.dart';
+export 'package:smart_admin_app/app/admin/features/pos_inventory_page/pages/purchase_field/payment_type.dart';
+export 'package:smart_admin_app/app/admin/features/pos_inventory_page/pages/purchase_field/select_product.dart';
+export 'package:smart_admin_app/app/admin/features/pos_inventory_page/pages/purchase_field/supplier.dart';
+export 'package:smart_admin_app/app/admin/features/pos_inventory_page/pages/purchase_field/warehouse.dart';

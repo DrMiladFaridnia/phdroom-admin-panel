@@ -1,0 +1,16 @@
+name: auth_policy
+description: Auth policy MFA challenge models and API client (W0-06).
+publish_to: "none"
+version: 0.1.0
+
+environment:
+  sdk: ">=3.12.1 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  dio: ^5.4.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

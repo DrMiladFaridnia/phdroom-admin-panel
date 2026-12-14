@@ -1,0 +1,14 @@
+name: tenancy
+description: Shared tenant contracts — TenantContext, ModuleDescriptor, Result, ActionChecker, bootstrap.
+publish_to: none
+version: 0.2.0
+environment:
+  sdk: ">=3.12.1 <4.0.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ">=2.6.1 <4.0.0"
+  dio: ^5.4.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
