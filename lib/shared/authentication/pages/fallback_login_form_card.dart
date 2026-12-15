@@ -8,6 +8,7 @@ import 'package:offline_captcha/offline_captcha.dart';
 import 'package:provider/provider.dart';
 
 import 'package:smart_admin_app/shared/_host/app/core/theme/theme.dart';
+import 'package:smart_admin_app/shared/_host/app/core/utils/number_helper.dart';
 import 'package:smart_admin_app/shared/_host/app/core/utils/persian_digit_input_formatter.dart';
 import 'package:smart_admin_app/shared/_host/app/core/utils/persian_text_editing_controller.dart';
 import 'package:smart_admin_app/shared/_host/app/providers/auth_provider.dart';
@@ -75,11 +76,12 @@ class _FallbackLoginFormCardState extends State<FallbackLoginFormCard> {
   }
 
   String? _validateNationalId(String value) {
-    if (value.isEmpty) return 'کد ملی را وارد کنید';
-    if (value.length != 10) return 'کد ملی باید ۱۰ رقم باشد';
-    if (!RegExp(r'^[0-9]+$').hasMatch(value)) return 'فقط رقم مجاز است';
+    final digits = DigitNormalizer.onlyLatinDigits(value);
+    if (digits.isEmpty) return 'کد ملی را وارد کنید';
+    if (digits.length != 10) return 'کد ملی باید ۱۰ رقم باشد';
+    if (!RegExp(r'^[0-9]+$').hasMatch(digits)) return 'فقط رقم مجاز است';
 
-    final nationalId = value.split('').map(int.parse).toList();
+    final nationalId = digits.split('').map(int.parse).toList();
     final controlDigit = nationalId.last;
     int sum = 0;
     for (int i = 0; i < 9; i++) {
@@ -104,7 +106,7 @@ class _FallbackLoginFormCardState extends State<FallbackLoginFormCard> {
       '8888888888',
       '9999999999',
     ];
-    if (invalidCodes.contains(value)) return 'کد ملی نامعتبر است';
+    if (invalidCodes.contains(digits)) return 'کد ملی نامعتبر است';
 
     return null;
   }
@@ -112,12 +114,16 @@ class _FallbackLoginFormCardState extends State<FallbackLoginFormCard> {
   Future<void> _handleFallbackLogin() async {
     if (_isLoading) return;
 
-    final nationalId = _nationalIdController.englishText.trim();
-    var phone = _passwordController.englishText.trim();
-    if (phone.length == 10 && !phone.startsWith('09')) {
-      phone = '09$phone';
+    final nationalId = _nationalIdController.latinDigits;
+    var phone = LoginPhoneFormatter.nationalDigits(
+      _passwordController.latinDigits,
+    );
+    if (phone.length == 10 && phone.startsWith('9')) {
+      phone = '0$phone';
     }
-    final captchaInput = _captchaController.englishText.trim();
+    final captchaInput = DigitNormalizer.onlyLatinDigits(
+      _captchaController.englishText,
+    );
 
     final nationalIdError = _validateNationalId(nationalId);
     if (nationalIdError != null) {
@@ -130,8 +136,11 @@ class _FallbackLoginFormCardState extends State<FallbackLoginFormCard> {
       return;
     }
 
-    if (phone.length < 10 || phone.length > 11) {
-      ToastService().showErrorGlobal('شماره تلفن باید ۱۰ یا ۱۱ رقم باشد');
+    if (!LoginPhoneFormatter.isComplete(phone) &&
+        !(phone.length == 10 && phone.startsWith('9'))) {
+      ToastService().showErrorGlobal(
+        'شماره تلفن باید ۱۱ رقم و با ۰۹ شروع شود',
+      );
       return;
     }
 
@@ -150,7 +159,17 @@ class _FallbackLoginFormCardState extends State<FallbackLoginFormCard> {
 
     setState(() => _isLoading = true);
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final success = await authProvider.fallbackLogin(nationalId, phone);
+    bool success = false;
+    try {
+      success = await authProvider.fallbackLogin(nationalId, phone);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      ToastService().showErrorGlobal(
+        'ورود ناموفق بود. اتصال اینترنت یا آدرس API را بررسی کنید',
+      );
+      return;
+    }
     if (!mounted) return;
     setState(() => _isLoading = false);
 

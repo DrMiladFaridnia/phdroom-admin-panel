@@ -24,4 +24,19 @@ abstract class AiGatewayFeaturesRepository {
     required int centerId,
     required int regionId,
   });
+
+  Future<AiFeatureDraftResult> createPortalAssistantDraft({
+    required String question,
+    String topic = "",
+    String notes = "",
+    required int centerId,
+    required int regionId,
+  });
+
+  Future<AiFeatureDraftResult> createLetterDraft({
+    required int letterId,
+    String brief = "",
+    required int centerId,
+    required int regionId,
+  });
 }

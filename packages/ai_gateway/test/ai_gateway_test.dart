@@ -105,6 +105,33 @@ class _FakeRepo implements AiGatewayRepository {
     _drafts[idx] = approved;
     return approved;
   }
+
+  @override
+  Future<AiDraftData> applyDraft(
+    int draftId, {
+    required int centerId,
+    required int regionId,
+  }) async {
+    final idx = _drafts.indexWhere((d) => d.id == draftId);
+    final current = _drafts[idx];
+    if (!current.isApproved) {
+      throw StateError("human approval required");
+    }
+    final applied = AiDraftData(
+      id: current.id,
+      targetType: current.targetType,
+      targetId: current.targetId,
+      body: current.body,
+      isApproved: true,
+      templateCode: current.templateCode,
+      templateVersion: current.templateVersion,
+      humanApprovedAt: current.humanApprovedAt,
+      appliedAt: "2026-11-30T12:05:00Z",
+      callId: current.callId,
+    );
+    _drafts[idx] = applied;
+    return applied;
+  }
 }
 
 class _FakeFeaturesRepo implements AiGatewayFeaturesRepository {
@@ -170,6 +197,51 @@ class _FakeFeaturesRepo implements AiGatewayFeaturesRepository {
         templateCode: "report_narrative",
         templateVersion: 1,
       ),
+    );
+  }
+
+  @override
+  Future<AiFeatureDraftResult> createPortalAssistantDraft({
+    required String question,
+    String topic = "",
+    String notes = "",
+    required int centerId,
+    required int regionId,
+  }) async {
+    return AiFeatureDraftResult(
+      draft: AiDraftData(
+        id: 14,
+        targetType: "portal_assistant",
+        targetId: centerId,
+        body: "portal draft for: $question",
+        isApproved: false,
+        templateCode: "portal_assistant",
+        templateVersion: 1,
+      ),
+      isDraft: true,
+      autoApplied: false,
+    );
+  }
+
+  @override
+  Future<AiFeatureDraftResult> createLetterDraft({
+    required int letterId,
+    String brief = "",
+    required int centerId,
+    required int regionId,
+  }) async {
+    return AiFeatureDraftResult(
+      draft: AiDraftData(
+        id: 15,
+        targetType: "letter_draft",
+        targetId: letterId,
+        body: "letter body draft ($brief)",
+        isApproved: false,
+        templateCode: "letter_draft",
+        templateVersion: 1,
+      ),
+      isDraft: true,
+      autoApplied: false,
     );
   }
 }

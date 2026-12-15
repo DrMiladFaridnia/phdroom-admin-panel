@@ -21,6 +21,7 @@ import 'package:smart_admin_app/shared/_host/app/core/theme/theme.dart';
 import 'package:smart_admin_app/shared/_host/app/core/utils/customer_back_history.dart';
 import 'package:smart_admin_app/shared/_host/app/core/utils/platform_mode.dart';
 import 'package:smart_admin_app/shared/_host/app/providers/providers.dart';
+import 'package:smart_admin_app/shared/_host/app/widgets/commerce_admin/admin_desktop_layout.dart';
 import 'package:smart_admin_app/shared/shell_route_wrapper/pages/models.dart';
 
 class PageIdentityHeader extends StatelessWidget {
@@ -28,6 +29,7 @@ class PageIdentityHeader extends StatelessWidget {
 
   /// قد کاشی آیکون — در نوار ۵۶/۷۰ پیکسلی جا می‌شود.
   static const double _tileSize = 40;
+  static const double _tileSizeCompact = 32;
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +53,7 @@ class PageIdentityHeader extends StatelessWidget {
           : (model?.title ?? '');
       final List<String> path = _pathParts(model);
       final bool showTitle = title.isNotEmpty;
+      final bool compactDesktop = AdminDesktopLayout.isCompactOf(context);
       // موبایل ادمین: بدون کاشی خانه و بدون آدرس‌دهی — فقط عنوان.
       bool mobileAdmin = false;
       try {
@@ -65,26 +68,32 @@ class PageIdentityHeader extends StatelessWidget {
         child: Padding(
           // titleSpacing صفر است؛ این پدینگ همان فاصلهٔ استاندارد ابتدای نوار
           // را برمی‌گرداند (روی موبایل بعد از دکمهٔ منو هم خوانا می‌ماند).
-          padding: const EdgeInsetsDirectional.only(start: 16, end: 8),
+          padding: EdgeInsetsDirectional.only(
+            start: compactDesktop ? 10 : 16,
+            end: 8,
+          ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               if (!mobileAdmin) ...[
                 _HomeTile(
+                  compact: compactDesktop,
                   onTap: () => context.go(
                     location.startsWith('/customer-dashboard')
                         ? '/customer-dashboard'
                         : '/dashboard',
                   ),
                 ),
-                const SizedBox(width: 10),
+                SizedBox(width: compactDesktop ? 8 : 10),
               ],
 
               // عرض متن‌ها محدود تا در صفحه‌های باریک هدر سرریز نکند.
               Flexible(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 360),
+                  constraints: BoxConstraints(
+                    maxWidth: compactDesktop ? 280 : 360,
+                  ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -98,15 +107,19 @@ class PageIdentityHeader extends StatelessWidget {
                           // سرتیتر صفحه — هم‌تراز دیالوگ مرجع (۱۷ / w800)
                           style: TextStyle(
                             fontFamily: 'Vazirmatn',
-                            fontSize: mobileAdmin ? 16 : 17,
+                            fontSize: mobileAdmin
+                                ? 16
+                                : (compactDesktop ? 15 : 17),
                             fontWeight: FontWeight.w800,
-                            height: 1.3,
+                            height: compactDesktop ? 1.2 : 1.3,
                             letterSpacing: 0,
                             color: context.onSurface,
                           ),
                         ),
-                      // آدرس فقط دسکتاپ/غیرادمین‌موبایل.
-                      if (!mobileAdmin && path.isNotEmpty) ...[
+                      // آدرس فقط دسکتاپ راحت؛ در compact برای ارتفاع کمتر مخفی.
+                      if (!mobileAdmin &&
+                          !compactDesktop &&
+                          path.isNotEmpty) ...[
                         const SizedBox(height: 1),
                         _PathLine(parts: path),
                       ],
@@ -159,9 +172,10 @@ class PageIdentityHeader extends StatelessWidget {
 /// و سایهٔ رنگی نرم؛ روی هاور کمی بالا می‌آید و سایه پهن‌تر می‌شود، هنگام
 /// فشار جمع می‌شود (فیدبک لمسی). لمس = رفتن به صفحهٔ اصلی.
 class _HomeTile extends StatefulWidget {
-  const _HomeTile({required this.onTap});
+  const _HomeTile({required this.onTap, this.compact = false});
 
   final VoidCallback onTap;
+  final bool compact;
 
   @override
   State<_HomeTile> createState() => _HomeTileState();
@@ -175,6 +189,9 @@ class _HomeTileState extends State<_HomeTile> {
   Widget build(BuildContext context) {
     final Color primary = context.primary;
     final double scale = _pressed ? 0.95 : (_hovered ? 1.06 : 1.0);
+    final double tile = widget.compact
+        ? PageIdentityHeader._tileSizeCompact
+        : PageIdentityHeader._tileSize;
 
     return Tooltip(
       message: 'خانه',
@@ -198,10 +215,10 @@ class _HomeTileState extends State<_HomeTile> {
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 160),
               curve: Curves.easeOutCubic,
-              width: PageIdentityHeader._tileSize,
-              height: PageIdentityHeader._tileSize,
+              width: tile,
+              height: tile,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(13),
+                borderRadius: BorderRadius.circular(widget.compact ? 10 : 13),
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
@@ -215,16 +232,22 @@ class _HomeTileState extends State<_HomeTile> {
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: primary.withValues(alpha: _hovered ? 0.42 : 0.26),
-                    blurRadius: _hovered ? 16 : 10,
-                    spreadRadius: _hovered ? 1 : 0,
+                    color: primary.withValues(
+                      alpha: widget.compact
+                          ? (_hovered ? 0.32 : 0.18)
+                          : (_hovered ? 0.42 : 0.26),
+                    ),
+                    blurRadius: widget.compact
+                        ? (_hovered ? 10 : 6)
+                        : (_hovered ? 16 : 10),
+                    spreadRadius: _hovered && !widget.compact ? 1 : 0,
                     offset: Offset(0, _hovered ? 6 : 4),
                   ),
                 ],
               ),
               child: Icon(
                 Icons.home_rounded,
-                size: 20,
+                size: widget.compact ? 16 : 20,
                 color: context.onPrimary,
               ),
             ),

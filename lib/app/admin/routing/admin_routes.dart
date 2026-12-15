@@ -60,16 +60,31 @@ import 'package:smart_admin_app/app/admin/features/ai_gateway/pages/ai_gateway_c
 import 'package:smart_admin_app/app/admin/features/ai_gateway/pages/ai_gateway_drafts_responsive_view.dart';
 import 'package:smart_admin_app/app/admin/features/ai_gateway/pages/ai_gateway_logs_responsive_view.dart';
 import 'package:smart_admin_app/app/admin/features/support_admin/pages/admin_requests_view.dart';
+import 'package:smart_admin_app/app/admin/features/support_admin/pages/graduation_cases_view.dart';
 import 'package:smart_admin_app/app/admin/features/support_admin/pages/tickets_admin_view.dart';
+import 'package:smart_admin_app/app/admin/features/hr_admin/pages/hr_employees_view.dart';
+import 'package:smart_admin_app/app/admin/features/hr_admin/pages/hr_bonuses_view.dart';
+import 'package:smart_admin_app/app/admin/features/org_admin/pages/employers_view.dart';
+import 'package:smart_admin_app/app/admin/features/org_admin/pages/matching_manage_view.dart';
+import 'package:smart_admin_app/app/admin/features/org_admin/pages/scholarships_view.dart';
+import 'package:smart_admin_app/app/admin/features/org_admin/pages/social_projects_view.dart';
+import 'package:smart_admin_app/app/admin/features/faculty/pages/instructors_bank_view.dart';
+import 'package:smart_admin_app/app/admin/features/faculty/pages/faculty_panel_views.dart';
+import 'package:smart_admin_app/app/admin/features/org_admin/pages/social_needs_view.dart';
+import 'package:smart_admin_app/app/admin/features/shop/pages/shop_products_admin_view.dart';
+import 'package:smart_admin_app/app/admin/features/profiles_admin/pages/student_activities_view.dart';
 import 'package:smart_admin_app/app/admin/features/plans/pages/plans_management_view.dart';
 import 'package:smart_admin_app/app/admin/features/program_type/pages/program_type_selector_view.dart';
 import 'package:smart_admin_app/app/admin/features/blog/pages/blog_management_responsive_view.dart';
 import 'package:smart_admin_app/app/admin/features/blog/pages/blog_create_responsive_view.dart';
 import 'package:smart_admin_app/app/admin/features/blog/pages/static/static_content_management_view.dart';
 import 'package:smart_admin_app/app/admin/features/course/pages/course_management_responsive_view.dart';
+import 'package:smart_admin_app/app/admin/features/course/pages/course_exams_view.dart';
+import 'package:smart_admin_app/app/admin/features/course/pages/course_surveys_view.dart';
 import 'package:smart_admin_app/app/admin/features/course/pages/enrollment_management_desktop_view.dart';
 import 'package:smart_admin_app/app/admin/features/course/pages/order_management_desktop_view.dart';
 import 'package:smart_admin_app/app/admin/features/course/pages/payment_management_desktop_view.dart';
+import 'package:smart_admin_app/app/admin/features/course/pages/question_bank_view.dart';
 import 'package:smart_admin_app/app/admin/features/personality_tests/pages/exam/exam_management_desktop_view.dart';
 import 'package:smart_admin_app/app/admin/features/personality_tests/pages/exam/exam_result_management_desktop_view.dart';
 import 'package:smart_admin_app/app/admin/features/course/pages/certificate_designer_mobile_view.dart';
@@ -616,6 +631,92 @@ GoRoute(
                 const NoTransitionPage(child: AdminRequestsView()),
           ),
 
+// GW5-01 · فارغ‌التحصیلی مرحله‌ای (منوی support؛ منوی سطح‌بالای تکراری ساخته نشد)
+GoRoute(
+            path: '/support/graduation',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: GraduationCasesView()),
+          ),
+
+// GW5-04 · HR کارکنان / کارانه (قابلیت جدید؛ منوی موازی قابلیت موجود نیست)
+GoRoute(
+            path: '/hr/employees',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: HrEmployeesView()),
+          ),
+GoRoute(
+            path: '/hr/bonuses',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: HrBonusesView()),
+          ),
+
+// GW5-07 · N-01 ثبت نیاز سازمانی (نه فید/پیام‌رسان)
+GoRoute(
+            path: '/org/social-needs',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: SocialNeedsView()),
+          ),
+
+// GHX-02 · کارفرمایان (Organization موجود؛ تأیید/رد + آگهی‌ها)
+GoRoute(
+            path: '/org/employers',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: EmployersView()),
+          ),
+
+// GHX-04 · پروژه‌های اجتماعی (C-07) زیر گروه سازمان/نیاز اجتماعی
+GoRoute(
+            path: '/org/social-projects',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: SocialProjectsView()),
+          ),
+
+// GHX-04 · بورسیه‌ها (C-08) برای uni_expert
+GoRoute(
+            path: '/org/scholarships',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: ScholarshipsView()),
+          ),
+
+// GHX-05 · مدیریت تطبیق شغلی (C-09) برای uni_expert
+GoRoute(
+            path: '/matching/manage',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: MatchingManageView()),
+          ),
+
+// GHX-03 · بانک اساتید + پنل مدرس (scoped)
+GoRoute(
+            path: '/profiles/instructors',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: InstructorsBankView()),
+          ),
+GoRoute(
+            path: '/faculty/courses',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: FacultyCoursesView()),
+          ),
+GoRoute(
+            path: '/faculty/schedule',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: FacultyScheduleView()),
+          ),
+GoRoute(
+            path: '/faculty/students',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: FacultyStudentsView()),
+          ),
+GoRoute(
+            path: '/faculty/grades',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: FacultyGradesView()),
+          ),
+GoRoute(
+            path: '/faculty/profile',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: FacultyProfileView()),
+          ),
+
 // ✅ صفحه «مدیریت تخفیف‌ها» (SCREEN 01 — بازسازی تصویر مرجع 1536×1024 — دسکتاپ RTL)
 //    داخل شل تا هدر و سایدبار اصلی نمایش داده شود
 GoRoute(
@@ -1013,8 +1114,23 @@ GoRoute(
                 const NoTransitionPage(child: CertificatesManagementView()),
           ),
 
-// 🎓 قالب‌های گواهینامه — مسیر == URL منوی بک‌اند
-//    (/course/certificate-templates)
+// GHX-05 · بانک سؤال / ساخت آزمون / نظرسنجی آموزشی
+GoRoute(
+            path: '/course/question-bank',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: QuestionBankView()),
+          ),
+GoRoute(
+            path: '/course/exams',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: CourseExamsView()),
+          ),
+GoRoute(
+            path: '/course/surveys',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: CourseSurveysView()),
+          ),
+// 🎓 قالب‌های گواهینامه — مسیر == URL منوی بک‌اند (/course/certificate-templates)
 GoRoute(
             path: '/course/certificate-templates',
             pageBuilder: (context, state) =>
@@ -1235,6 +1351,12 @@ GoRoute(
 
 // ========== Profiles / unified clients+cases workspace ==========
 GoRoute(
+            path: '/profiles/student-activities',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: StudentActivitiesView()),
+          ),
+
+GoRoute(
             path: '/profiles/clients',
             pageBuilder: (context, state) {
               final clientId = int.tryParse(
@@ -1414,6 +1536,20 @@ GoRoute(
                 child: ServiceSessionDetailResponsiveView(sessionId: id),
               );
             },
+          ),
+
+// Backend menu URL /messaging/admin → secure messaging inbox (no parallel IA).
+GoRoute(
+            path: '/messaging/admin',
+            redirect: (context, state) => '/secure-messaging',
+          ),
+
+// GW5-06 · shop publications leaf (trailing slash normalized by router redirect).
+GoRoute(
+            path: '/shop/products-admin',
+            pageBuilder: (context, state) => const NoTransitionPage(
+              child: ShopProductsAdminView(),
+            ),
           ),
 
 // ========== Secure messaging (W4-01) ==========

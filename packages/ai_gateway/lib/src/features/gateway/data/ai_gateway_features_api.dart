@@ -83,4 +83,42 @@ class AiGatewayFeaturesApiRepository implements AiGatewayFeaturesRepository {
     );
     return AiFeatureDraftResult.fromJson(_dataMap(res));
   }
+
+  @override
+  Future<AiFeatureDraftResult> createPortalAssistantDraft({
+    required String question,
+    String topic = "",
+    String notes = "",
+    required int centerId,
+    required int regionId,
+  }) async {
+    final res = await _dio.post(
+      "${_base}portal-assistant/",
+      data: {
+        "question": question,
+        if (topic.isNotEmpty) "topic": topic,
+        if (notes.isNotEmpty) "notes": notes,
+      },
+      queryParameters: _scope(centerId, regionId),
+    );
+    return AiFeatureDraftResult.fromJson(_dataMap(res));
+  }
+
+  @override
+  Future<AiFeatureDraftResult> createLetterDraft({
+    required int letterId,
+    String brief = "",
+    required int centerId,
+    required int regionId,
+  }) async {
+    final res = await _dio.post(
+      "${_base}letter-drafts/",
+      data: {
+        "letter_id": letterId,
+        if (brief.isNotEmpty) "brief": brief,
+      },
+      queryParameters: _scope(centerId, regionId),
+    );
+    return AiFeatureDraftResult.fromJson(_dataMap(res));
+  }
 }

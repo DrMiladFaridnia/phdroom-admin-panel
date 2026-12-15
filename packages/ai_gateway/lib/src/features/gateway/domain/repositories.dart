@@ -30,4 +30,10 @@ abstract class AiGatewayRepository {
     required int centerId,
     required int regionId,
   });
+
+  Future<AiDraftData> applyDraft(
+    int draftId, {
+    required int centerId,
+    required int regionId,
+  });
 }

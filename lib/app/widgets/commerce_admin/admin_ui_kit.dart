@@ -52,7 +52,10 @@ import 'package:iconsax_plus/iconsax_plus.dart';
 
 import 'package:smart_admin_app/shared/_host/app/core/theme/theme.dart';
 import 'package:smart_admin_app/shared/_host/app/core/utils/number_helper.dart';
+import 'package:smart_admin_app/shared/_host/app/widgets/commerce_admin/admin_desktop_layout.dart';
 import 'package:smart_admin_app/shared/_host/app/widgets/commerce_admin/commerce_admin_shared.dart';
+
+export 'package:smart_admin_app/shared/_host/app/widgets/commerce_admin/admin_desktop_layout.dart';
 
 // ============================================================
 // 🎨 توکن‌ها و مقیاس تایپوگرافی ثابت
@@ -330,35 +333,66 @@ class AdminPage extends StatelessWidget {
             }
             // ── دسکتاپ / تبلت ──
             // حاشیهٔ بالا صفر است تا کادر سفید به نوار ناوبری بالایی بچسبد.
+            // compact فقط با عرض پنجره ≥ 1024 (نه عرض محتوای بعد از سایدبار).
+            final compact = AdminDesktopLayout.isCompactOf(context);
+            final desktopWindow = AdminDesktopLayout.isDesktopOf(context);
+            final chromeGap = compact ? 10.0 : AdminTokens.sectionGap;
+            final pad = compact
+                ? const EdgeInsets.fromLTRB(14, 10, 14, 8)
+                : const EdgeInsets.fromLTRB(18, 18, 18, 10);
+
+            Widget kpiBlock() {
+              if (kpis == null) return const SizedBox.shrink();
+              return LayoutBuilder(
+                builder: (context, kc) => AdminKpiRow(
+                  cards: kpis!,
+                  // ۲×۲ فقط زیر دسکتاپ پنجره؛ روی دسکتاپ همیشه یک ردیف.
+                  compact: !desktopWindow &&
+                      kc.maxWidth < AdminTokens.filterWrapBreakpoint,
+                ),
+              );
+            }
+
+            final surfaceChild = compact
+                ? NestedScrollView(
+                    headerSliverBuilder: (context, _) => [
+                      if (kpis != null)
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: EdgeInsets.only(bottom: chromeGap),
+                            child: kpiBlock(),
+                          ),
+                        ),
+                      if (filter != null)
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: EdgeInsets.only(bottom: chromeGap),
+                            child: filter!,
+                          ),
+                        ),
+                    ],
+                    body: body,
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (kpis != null) ...[
+                        kpiBlock(),
+                        SizedBox(height: chromeGap),
+                      ],
+                      if (filter != null) ...[
+                        filter!,
+                        SizedBox(height: chromeGap),
+                      ],
+                      Expanded(child: body),
+                    ],
+                  );
+
             return Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               child: DecoratedBox(
                 decoration: AdminTokens.surface(context),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // کارت‌های KPI داخل همین کادر سفید قرار می‌گیرند تا
-                      // بکگراند سفید داشته و به باکس جدول متصل باشند.
-                      if (kpis != null) ...[
-                        LayoutBuilder(
-                          builder: (context, kc) => AdminKpiRow(
-                            cards: kpis!,
-                            compact:
-                                kc.maxWidth < AdminTokens.filterWrapBreakpoint,
-                          ),
-                        ),
-                        const SizedBox(height: AdminTokens.sectionGap),
-                      ],
-                      if (filter != null) ...[
-                        filter!,
-                        const SizedBox(height: AdminTokens.sectionGap),
-                      ],
-                      Expanded(child: body),
-                    ],
-                  ),
-                ),
+                child: Padding(padding: pad, child: surfaceChild),
               ),
             );
           },
@@ -742,29 +776,137 @@ class AdminKpiRow extends StatelessWidget {
   const AdminKpiRow({super.key, required this.cards, this.compact = false});
 
   final List<AdminKpiData> cards;
+
+  /// چیدمان ۲×۲ فقط برای تبلت/دیالوگ (عرض پنجره < 1024). روی دسکتاپ نادیده
+  /// گرفته می‌شود تا کارت‌ها هرگز زیر هم نروند.
   final bool compact;
 
   @override
   Widget build(BuildContext context) {
-    if (compact && cards.length > 2) {
+    final chip = AdminDesktopLayout.isCompactOf(context);
+    final desktop = AdminDesktopLayout.isDesktopOf(context);
+    final gap = chip ? 8.0 : 14.0;
+
+    // ۲×۲ فقط وقتی پنجره دسکتاپ نیست (موبایل/تبلت یا دیالوگ باریک).
+    if (!desktop && compact && cards.length > 2) {
       final half = (cards.length / 2).ceil();
       return Column(
         children: [
-          Row(children: _rowCards(cards.sublist(0, half))),
+          Row(children: _rowCards(cards.sublist(0, half), chip: false, gap: gap)),
           const SizedBox(height: 12),
-          Row(children: _rowCards(cards.sublist(half))),
+          Row(children: _rowCards(cards.sublist(half), chip: false, gap: gap)),
         ],
       );
     }
-    return Row(children: _rowCards(cards));
+    return Row(children: _rowCards(cards, chip: chip, gap: gap));
   }
 
-  List<Widget> _rowCards(List<AdminKpiData> list) => [
-    for (int i = 0; i < list.length; i++) ...[
-      Expanded(child: AdminKpiCard(data: list[i])),
-      if (i != list.length - 1) const SizedBox(width: 14),
-    ],
-  ];
+  List<Widget> _rowCards(
+    List<AdminKpiData> list, {
+    required bool chip,
+    required double gap,
+  }) =>
+      [
+        for (int i = 0; i < list.length; i++) ...[
+          Expanded(
+            child: chip
+                ? _AdminKpiChip(data: list[i])
+                : AdminKpiCard(data: list[i]),
+          ),
+          if (i != list.length - 1) SizedBox(width: gap),
+        ],
+      ];
+}
+
+/// چیپ کم‌ارتفاع آمار برای دسکتاپ compact — آیکن + عنوان + عدد در یک خط.
+class _AdminKpiChip extends StatelessWidget {
+  const _AdminKpiChip({required this.data});
+
+  final AdminKpiData data;
+
+  @override
+  Widget build(BuildContext context) {
+    final (accent, pale) = data.colors(context);
+    final radius = BorderRadius.circular(AdminTokens.radiusSm);
+    final chip = Container(
+      height: AdminDesktopLayout.compactKpiHeight,
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        color: Color.alphaBlend(
+          accent.withValues(alpha: 0.08),
+          context.cardBackground,
+        ),
+        border: Border.all(color: accent.withValues(alpha: 0.20)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 28,
+            height: 28,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: accent,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(data.icon, size: 14, color: Colors.white),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              data.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AdminText.ts(
+                11.5,
+                FontWeight.w600,
+                context.onSurfaceVariant,
+                height: 1.15,
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          if (data.value.isNotEmpty)
+            Text(
+              data.value,
+              maxLines: 1,
+              style: AdminText.ts(
+                16,
+                FontWeight.w900,
+                context.onSurface,
+                height: 1.1,
+              ),
+            ),
+          if (data.note != null && data.note!.isNotEmpty) ...[
+            const SizedBox(width: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: pale,
+                borderRadius: BorderRadius.circular(AdminTokens.radiusPill),
+              ),
+              child: Text(
+                data.note!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AdminText.ts(10, FontWeight.w700, accent, height: 1.1),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+    if (data.onTap == null) return chip;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: data.onTap,
+        borderRadius: radius,
+        child: chip,
+      ),
+    );
+  }
 }
 
 class AdminKpiCard extends StatelessWidget {
@@ -992,6 +1134,29 @@ class AdminFilterBar extends StatelessWidget {
           );
         }
         // ── دسکتاپ / تبلت / دیالوگ ──
+        // روی دسکتاپ پنجره (≥1024) همیشه یک ردیف؛ Wrap فقط زیر دسکتاپ.
+        final desktopWindow = AdminDesktopLayout.isDesktopOf(context);
+        final compact = AdminDesktopLayout.isCompactOf(context);
+        final gap = compact ? 8.0 : 12.0;
+        final toolbar = desktopWindow || !(narrow || c.maxWidth < 980)
+            ? Row(
+                children: [
+                  for (int i = 0; i < children.length; i++) ...[
+                    _toolbarSlot(children[i]),
+                    if (i != children.length - 1) SizedBox(width: gap),
+                  ],
+                ],
+              )
+            : Wrap(spacing: 12, runSpacing: 12, children: children);
+
+        // compact: بدون باکس جدا — فقط ردیف ابزار.
+        if (compact) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: toolbar,
+          );
+        }
+
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
@@ -1015,19 +1180,21 @@ class AdminFilterBar extends StatelessWidget {
             ),
             boxShadow: AdminTokens.softShadow(context),
           ),
-          child: narrow || c.maxWidth < 980
-              ? Wrap(spacing: 12, runSpacing: 12, children: children)
-              : Row(
-                  children: [
-                    for (int i = 0; i < children.length; i++) ...[
-                      children[i],
-                      if (i != children.length - 1) const SizedBox(width: 12),
-                    ],
-                  ],
-                ),
+          child: toolbar,
         );
       },
     );
+  }
+
+  /// اگر صفحه سرچ را Expanded نکرده بود، روی ردیف دسکتاپ Flexible می‌شود.
+  static Widget _toolbarSlot(Widget child) {
+    if (child is Expanded || child is Flexible || child is Spacer) {
+      return child;
+    }
+    if (child is AdminSearchField) {
+      return Flexible(child: child);
+    }
+    return child;
   }
 
   /// تفکیک فرزندان برای موبایل: اینپوت جستجو (حتی داخل پوششِ تک‌فرزند،
@@ -1811,8 +1978,21 @@ class AdminTableBox extends StatelessWidget {
         // viewport عمودی — تا خطای «Vertical viewport was given unbounded
         // height» پیش نیاید.
         final boundedHeight = outer.maxHeight.isFinite;
+        final compact = AdminDesktopLayout.isCompactOf(context);
+        final rowExtent = compact
+            ? AdminDesktopLayout.compactRowHeight
+            : AdminTokens.rowHeight;
+        final headerH = compact
+            ? AdminDesktopLayout.compactHeaderRowHeight
+            : AdminTokens.headerRowHeight;
+        final headerMargin = compact
+            ? const EdgeInsets.fromLTRB(8, 6, 8, 2)
+            : const EdgeInsets.fromLTRB(10, 10, 10, 4);
+        final headerPad = compact
+            ? const EdgeInsets.symmetric(horizontal: 8)
+            : const EdgeInsets.symmetric(horizontal: 12);
         final aurora = Container(
-          height: 3,
+          height: compact ? 2 : 3,
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [
@@ -1825,12 +2005,15 @@ class AdminTableBox extends StatelessWidget {
             ),
           ),
         );
+        // سرستون بیرون ListView است → در viewport جدول sticky می‌ماند.
         final header = Container(
-          height: AdminTokens.headerRowHeight,
-          margin: const EdgeInsets.fromLTRB(10, 10, 10, 4),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          height: headerH,
+          margin: headerMargin,
+          padding: headerPad,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AdminTokens.radius),
+            borderRadius: BorderRadius.circular(
+              compact ? AdminTokens.radiusSm : AdminTokens.radius,
+            ),
             gradient: LinearGradient(
               begin: AlignmentDirectional.centerStart,
               end: AlignmentDirectional.centerEnd,
@@ -1850,7 +2033,7 @@ class AdminTableBox extends StatelessWidget {
             ),
           ),
           child: Row(
-            spacing: AdminTokens.cellSpacing,
+            spacing: compact ? 10.0 : AdminTokens.cellSpacing,
             children: [
               for (final c in columns)
                 Expanded(
@@ -1861,9 +2044,11 @@ class AdminTableBox extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Container(
-                          width: 6,
-                          height: 6,
-                          margin: const EdgeInsetsDirectional.only(end: 7),
+                          width: compact ? 5 : 6,
+                          height: compact ? 5 : 6,
+                          margin: EdgeInsetsDirectional.only(
+                            end: compact ? 5 : 7,
+                          ),
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: context.primary.withValues(alpha: 0.55),
@@ -1875,7 +2060,7 @@ class AdminTableBox extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AdminText.ts(
-                              13,
+                              compact ? 12 : 13,
                               FontWeight.w800,
                               context.onSurfaceVariant,
                             ),
@@ -1903,15 +2088,21 @@ class AdminTableBox extends StatelessWidget {
               columns: columns,
               row: rows[r],
               zebra: r.isOdd,
+              compact: compact,
             );
 
         Widget rowsList({required bool expand}) {
+          final listPad = compact
+              ? const EdgeInsets.fromLTRB(4, 0, 4, 4)
+              : const EdgeInsets.fromLTRB(6, 0, 6, 6);
           if (expand) {
             return Expanded(
               child: ListView.builder(
-                itemExtent: AdminTokens.rowHeight,
+                // NestedScrollView در AdminPage compact به primary وصل می‌شود.
+                primary: compact,
+                itemExtent: rowExtent,
                 itemCount: rows.length,
-                padding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
+                padding: listPad,
                 addAutomaticKeepAlives: false,
                 addRepaintBoundaries: true,
                 itemBuilder: (context, r) => rowAt(r),
@@ -1919,15 +2110,15 @@ class AdminTableBox extends StatelessWidget {
             );
           }
           // ارتفاع نامحدود (داشبورد): سقف تا همهٔ ردیف‌ها یکجا layout نشوند.
-          final capped = (rows.length * AdminTokens.rowHeight)
-              .clamp(0.0, 420.0)
-              .toDouble();
+          final capped =
+              (rows.length * rowExtent).clamp(0.0, 420.0).toDouble();
           return SizedBox(
             height: rows.isEmpty ? 0 : capped,
             child: ListView.builder(
-              itemExtent: AdminTokens.rowHeight,
+              primary: false,
+              itemExtent: rowExtent,
               itemCount: rows.length,
-              padding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
+              padding: listPad,
               addAutomaticKeepAlives: false,
               addRepaintBoundaries: true,
               itemBuilder: (context, r) => rowAt(r),
@@ -1950,6 +2141,7 @@ class AdminTableBox extends StatelessWidget {
                     builder: (context, box) {
                       return SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
+                        primary: false,
                         child: SizedBox(
                           width: tableWidth,
                           height: box.maxHeight,
@@ -1969,6 +2161,7 @@ class AdminTableBox extends StatelessWidget {
               else
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
+                  primary: false,
                   child: SizedBox(
                     width: tableWidth,
                     child: Column(
@@ -2327,11 +2520,13 @@ class _AdminDesktopRow extends StatefulWidget {
     required this.columns,
     required this.row,
     this.zebra = false,
+    this.compact = false,
   });
 
   final List<AdminColumn> columns;
   final AdminRowData row;
   final bool zebra;
+  final bool compact;
 
   @override
   State<_AdminDesktopRow> createState() => _AdminDesktopRowState();
@@ -2343,6 +2538,7 @@ class _AdminDesktopRowState extends State<_AdminDesktopRow> {
   @override
   Widget build(BuildContext context) {
     final row = widget.row;
+    final compact = widget.compact;
     assert(
       row.cells.length == widget.columns.length,
       'تعداد سلول‌ها (${row.cells.length}) با ستون‌ها '
@@ -2354,9 +2550,17 @@ class _AdminDesktopRowState extends State<_AdminDesktopRow> {
         : widget.zebra
         ? Color.alphaBlend(accent.withValues(alpha: 0.03), context.cardBackground)
         : context.cardBackground;
-    final radius = BorderRadius.circular(AdminTokens.radius);
+    final radius = BorderRadius.circular(
+      compact ? AdminTokens.radiusSm : AdminTokens.radius,
+    );
+    final rowH = compact
+        ? AdminDesktopLayout.compactRowHeight
+        : (row.dense ? 48.0 : AdminTokens.rowHeight);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 2 : 4,
+        vertical: compact ? 1 : 3,
+      ),
       child: MouseRegion(
         onEnter: (_) => setState(() => _hovered = true),
         onExit: (_) => setState(() => _hovered = false),
@@ -2370,10 +2574,11 @@ class _AdminDesktopRowState extends State<_AdminDesktopRow> {
             child: AnimatedContainer(
               duration: AdminTokens.animFast,
               curve: Curves.easeOutCubic,
-              constraints: BoxConstraints(
-                minHeight: row.dense ? 48 : AdminTokens.rowHeight,
+              height: rowH - (compact ? 2 : 6),
+              padding: EdgeInsets.symmetric(
+                horizontal: compact ? 10 : 14,
+                vertical: compact ? 4 : 8,
               ),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
                 color: bg,
                 borderRadius: radius,
@@ -2382,7 +2587,7 @@ class _AdminDesktopRowState extends State<_AdminDesktopRow> {
                       ? accent.withValues(alpha: 0.28)
                       : context.outlineVariant.withValues(alpha: 0.55),
                 ),
-                boxShadow: _hovered
+                boxShadow: _hovered && !compact
                     ? [
                         BoxShadow(
                           color: accent.withValues(alpha: 0.12),
@@ -2394,12 +2599,12 @@ class _AdminDesktopRowState extends State<_AdminDesktopRow> {
                     : null,
               ),
               child: Row(
-                spacing: AdminTokens.cellSpacing,
+                spacing: compact ? 10.0 : AdminTokens.cellSpacing,
                 children: [
                   AnimatedContainer(
                     duration: AdminTokens.animFast,
-                    width: 3.5,
-                    height: row.dense ? 28 : 34,
+                    width: compact ? 3 : 3.5,
+                    height: compact ? 22 : (row.dense ? 28 : 34),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(999),
                       gradient: LinearGradient(

@@ -12,6 +12,7 @@ import 'package:shamsi_date/shamsi_date.dart';
 import 'package:persian_number_utility/persian_number_utility.dart';
 
 import 'package:smart_admin_app/shared/_host/app/providers/auth_provider.dart';
+import 'package:smart_admin_app/shared/_host/app/core/utils/number_helper.dart';
 import 'package:smart_admin_app/shared/_host/app/core/utils/platform_mode.dart';
 import 'package:smart_admin_app/shared/_host/app/core/utils/persian_text_editing_controller.dart';
 import 'package:smart_admin_app/shared/_host/app/core/utils/persian_digit_input_formatter.dart';
@@ -246,10 +247,11 @@ class _CompleteProfileViewState extends State<CompleteProfileView> {
   // 📌 اعتبارسنجی کد ملی
   // ============================================================
   bool _validateNationalId(String value) {
-    if (value.length != 10) return false;
-    if (!RegExp(r'^[0-9]+$').hasMatch(value)) return false;
+    final digits = DigitNormalizer.onlyLatinDigits(value);
+    if (digits.length != 10) return false;
+    if (!RegExp(r'^[0-9]+$').hasMatch(digits)) return false;
 
-    final nationalId = value.split('').map(int.parse).toList();
+    final nationalId = digits.split('').map(int.parse).toList();
     final controlDigit = nationalId.last;
     int sum = 0;
     for (int i = 0; i < 9; i++) {
@@ -274,7 +276,7 @@ class _CompleteProfileViewState extends State<CompleteProfileView> {
       '8888888888',
       '9999999999',
     ];
-    if (invalidCodes.contains(value)) return false;
+    if (invalidCodes.contains(digits)) return false;
 
     return true;
   }
@@ -328,7 +330,7 @@ class _CompleteProfileViewState extends State<CompleteProfileView> {
 
     final firstName = _firstNameController.text.trim();
     final lastName = _lastNameController.text.trim();
-    final nationalId = _nationalIdController.englishText.trim();
+    final nationalId = _nationalIdController.latinDigits;
     final birthDate = _birthDateController.text.trim();
 
     bool hasError = false;
@@ -542,7 +544,7 @@ class _CompleteProfileViewState extends State<CompleteProfileView> {
     final success = await authProvider.completeProfile(
       firstName: _firstNameController.text.trim(),
       lastName: _lastNameController.text.trim(),
-      nationalId: _nationalIdController.englishText.trim(),
+      nationalId: _nationalIdController.latinDigits,
       gender: _selectedGender!,
       birthDate: _formatJalaliDateToGregorian(
         _birthYear,

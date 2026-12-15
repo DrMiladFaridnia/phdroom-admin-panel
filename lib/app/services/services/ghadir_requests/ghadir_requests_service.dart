@@ -1,6 +1,7 @@
 // GW3-08 · staff API for AdminServiceRequest (under support menu).
 import 'package:dio/dio.dart';
 
+import 'package:smart_admin_app/shared/_host/app/core/utils/api_list_payload.dart';
 import 'package:smart_admin_app/shared/_host/app/services/api_client.dart';
 
 class GhadirRequestsService {
@@ -20,17 +21,7 @@ class GhadirRequestsService {
         if (status != null && status.isNotEmpty) 'status': status,
       },
     );
-    final data = res.data;
-    if (data is Map && data['data'] is Map) {
-      final results = data['data']['results'];
-      if (results is List) {
-        return results
-            .whereType<Map>()
-            .map((e) => Map<String, dynamic>.from(e))
-            .toList();
-      }
-    }
-    return const [];
+    return apiListPayload(res.data);
   }
 
   Future<Map<String, dynamic>> transition({

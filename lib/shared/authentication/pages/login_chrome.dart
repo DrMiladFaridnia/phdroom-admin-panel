@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:persian_number_utility/persian_number_utility.dart';
 
+import 'package:smart_admin_app/shared/_host/app/core/utils/number_helper.dart';
 import 'package:smart_admin_app/shared/_host/app/core/utils/persian_digit_input_formatter.dart';
 import 'package:smart_admin_app/shared/authentication/pages/login_style.dart';
 
@@ -385,9 +386,9 @@ class LoginPhoneFormatter {
   static const maxDigits = 11;
   static const hint = '۰۹۱۲ ۳۴۵ ۶۷۸۹';
 
-  /// فقط ارقام انگلیسی، حداکثر ۱۱.
+  /// فقط ارقام لاتین، حداکثر ۱۱ — فارسی/عربی قبل از validation نرمال می‌شوند.
   static String nationalDigits(String raw) {
-    var d = raw.toEnglishDigit().replaceAll(RegExp(r'\D'), '');
+    var d = DigitNormalizer.onlyLatinDigits(raw);
     if (d.length > maxDigits) d = d.substring(0, maxDigits);
     return d;
   }

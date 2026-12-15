@@ -52,14 +52,10 @@ mixin TabanAutoRefresh<T> on AutoDisposeFamilyAsyncNotifier<T, TabanScope> {
   Future<void> refresh() async {
     if (!_alive) return;
     final ticket = ++_ticket;
-    final previous = state;
-    _assign(AsyncLoading<T>().copyWithPrevious(previous));
+    _assign(AsyncLoading<T>().copyWithPrevious(state));
     final next = await AsyncValue.guard(fetch);
     if (!_alive || ticket != _ticket) return;
-    if (next.hasError && previous.hasValue) {
-      _assign(AsyncData<T>(previous.requireValue));
-      return;
-    }
+    // Do not silently keep stale data on API failure — surface the error.
     _assign(next);
   }
 }

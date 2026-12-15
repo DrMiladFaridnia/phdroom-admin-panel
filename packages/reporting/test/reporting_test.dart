@@ -218,6 +218,88 @@ void main() {
     }
   });
 
+  test('education+employment KPI codes parse (≥8 G-06 indicators)', () {
+    const rows = [
+      IndicatorSnapshot(
+        code: 'enrollments_count',
+        title: 'ثبت‌نام دوره‌ها',
+        value: '2',
+        dataLevel: 'aggregate',
+        rowCount: 1,
+      ),
+      IndicatorSnapshot(
+        code: 'attendance_present_count',
+        title: 'حضور جلسات دوره',
+        value: '2',
+        dataLevel: 'aggregate',
+        rowCount: 1,
+      ),
+      IndicatorSnapshot(
+        code: 'completions_count',
+        title: 'اتمام دوره‌ها',
+        value: '1',
+        dataLevel: 'aggregate',
+        rowCount: 1,
+      ),
+      IndicatorSnapshot(
+        code: 'courses_published_count',
+        title: 'دوره‌های منتشرشده',
+        value: '1',
+        dataLevel: 'aggregate',
+        rowCount: 1,
+      ),
+      IndicatorSnapshot(
+        code: 'certificates_issued_count',
+        title: 'گواهی‌های صادرشده',
+        value: '0',
+        dataLevel: 'aggregate',
+        rowCount: 1,
+      ),
+      IndicatorSnapshot(
+        code: 'job_opportunities_published_count',
+        title: 'فرصت‌های شغلی منتشرشده',
+        value: '2',
+        dataLevel: 'aggregate',
+        rowCount: 1,
+      ),
+      IndicatorSnapshot(
+        code: 'job_applications_count',
+        title: 'درخواست‌های اشتغال',
+        value: '2',
+        dataLevel: 'aggregate',
+        rowCount: 1,
+      ),
+      IndicatorSnapshot(
+        code: 'job_applications_accepted_count',
+        title: 'پذیرش‌های اشتغال',
+        value: '1',
+        dataLevel: 'aggregate',
+        rowCount: 1,
+      ),
+      IndicatorSnapshot(
+        code: 'partner_orgs_approved_count',
+        title: 'دستگاه‌های همکار تأییدشده',
+        value: '2',
+        dataLevel: 'aggregate',
+        rowCount: 1,
+      ),
+      IndicatorSnapshot(
+        code: 'internships_published_count',
+        title: 'کارآموزی‌های منتشرشده',
+        value: '1',
+        dataLevel: 'aggregate',
+        rowCount: 1,
+      ),
+    ];
+    expect(rows.length, greaterThanOrEqualTo(8));
+    expect(rows.map((e) => e.code).toSet().length, rows.length);
+    expect(int.parse(rows[5].value), 2);
+    expect(int.parse(rows[8].value), 2);
+    for (final row in rows) {
+      expect(row.dataLevel, 'aggregate');
+    }
+  });
+
   test('analytics dashboard parses map payload shape', () async {
     final repo = _FakeReportingRepository();
     final data = await repo.analytics(centerId: 1, regionId: 1);

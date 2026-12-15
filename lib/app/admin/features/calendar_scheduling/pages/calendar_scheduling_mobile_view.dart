@@ -201,7 +201,10 @@ class _CalendarSchedulingMobileViewState
   Widget build(BuildContext context) {
     final center = context.watch<CenterProvider>();
     final resolved = resolveAndSyncCenterScope(context);
-    final hasCenter = resolved.$1 > 0 || center.centerId > 0;
+    final hasCenter = resolved.$1 > 0 ||
+        center.centerId > 0 ||
+        (resolved.$1 == -1 && resolved.$2 > 0) ||
+        (center.centerId == -1 && center.regionId > 0);
     final primary = context.primary;
 
     if (!hasCenter) {
@@ -228,10 +231,13 @@ class _CalendarSchedulingMobileViewState
                         style: StudioVisuals.displayTitle(20, color: primary),
                       ),
                       const SizedBox(height: 10),
-                      Text('مرکز را انتخاب کنید', style: StudioVisuals.body(13)),
+                      Text(
+                        'مرکز یا موسسه را انتخاب کنید',
+                        style: StudioVisuals.body(13),
+                      ),
                       const SizedBox(height: 16),
                       AdminButton(
-                        label: 'انتخاب مرکز تابان',
+                        label: 'انتخاب مرکز / موسسه',
                         icon: Icons.swap_horiz_rounded,
                         onPressed: _pickCenter,
                       ),

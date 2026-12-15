@@ -378,6 +378,48 @@ class _IndicatorsViewState extends ConsumerState<IndicatorsView> {
           icon: Icons.workspace_premium_outlined,
           tone: KpiTone.red,
         ),
+        AdminKpiData(
+          label: 'دوره‌های منتشر',
+          value: CommerceFormat.qty(_kpiNum('courses_published_count')),
+          icon: Icons.menu_book_outlined,
+          tone: KpiTone.blue,
+        ),
+        AdminKpiData(
+          label: 'گواهی صادره',
+          value: CommerceFormat.qty(_kpiNum('certificates_issued_count')),
+          icon: Icons.verified_outlined,
+          tone: KpiTone.teal,
+        ),
+        AdminKpiData(
+          label: 'فرصت شغلی منتشر',
+          value: CommerceFormat.qty(_kpiNum('job_opportunities_published_count')),
+          icon: Icons.work_outline,
+          tone: KpiTone.green,
+        ),
+        AdminKpiData(
+          label: 'درخواست اشتغال',
+          value: CommerceFormat.qty(_kpiNum('job_applications_count')),
+          icon: Icons.assignment_ind_outlined,
+          tone: KpiTone.orange,
+        ),
+        AdminKpiData(
+          label: 'پذیرش اشتغال',
+          value: CommerceFormat.qty(_kpiNum('job_applications_accepted_count')),
+          icon: Icons.handshake_outlined,
+          tone: KpiTone.purple,
+        ),
+        AdminKpiData(
+          label: 'دستگاه همکار',
+          value: CommerceFormat.qty(_kpiNum('partner_orgs_approved_count')),
+          icon: Icons.apartment_outlined,
+          tone: KpiTone.pink,
+        ),
+        AdminKpiData(
+          label: 'کارآموزی منتشر',
+          value: CommerceFormat.qty(_kpiNum('internships_published_count')),
+          icon: Icons.diversity_3_outlined,
+          tone: KpiTone.red,
+        ),
       ],
       filter: AdminFilterBar(
         children: [

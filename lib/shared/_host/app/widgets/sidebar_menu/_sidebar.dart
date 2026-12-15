@@ -24,7 +24,7 @@ import 'package:smart_admin_app/shared/_host/app/services/services/dialog_servic
 import 'package:smart_admin_app/shared/_host/app/widgets/sidebar_menu/sidebar_mobile_drawer.dart';
 
 const double _kSidebarExpanded = 300;
-const double _kSidebarRail = 76;
+const double _kSidebarRail = 72;
 
 class SidebarMenu extends StatefulWidget {
   const SidebarMenu({

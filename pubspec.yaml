@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.0+9
+version: 1.0.0+10
 
 environment:
   sdk: ^3.12.1
@@ -234,13 +234,7 @@ flutter:
         - asset: fonts/vazirmatn/IRANYekanX-Regular.ttf
         - asset: fonts/vazirmatn/IRANYekanX-Bold.ttf
           weight: 700
-    # نستعلیق — برای عناوین و متن‌های رسمی گواهینامه
-    - family: Nastaliq
-      fonts:
-        - asset: fonts/nastaliq/NotoNastaliqUrdu-Regular.ttf
-    - family: نستعلیق
-      fonts:
-        - asset: fonts/nastaliq/NotoNastaliqUrdu-Regular.ttf
+    # Nastaliq روی سرور: media/app_assets/fonts/nastaliq/ (از APK/وب حذف شد)
 
   # To add assets to your application, add an assets section, like this:
   # assets:

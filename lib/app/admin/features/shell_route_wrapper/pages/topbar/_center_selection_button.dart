@@ -487,8 +487,14 @@ class _CenterSelectionBodyState extends State<_CenterSelectionBody> {
     final regions = widget.options.where((o) => o.isRegion).toList();
     final centers = widget.options.where((o) => o.isCenter).toList();
 
+    // shrinkWrap الزامی است: روی موبایل شلِ ادمین بدنه را داخل
+    // SingleChildScrollView می‌گذارد؛ ListView بدون shrinkWrap ارتفاع
+    // نامحدود می‌گیرد، شیت خالی می‌ماند و فقط هالهٔ barrier دیده می‌شود.
+    // روی دسکتاپ هم KitModal بدنه را در Expanded می‌گذارد و با
+    // shrinkWrap + Clamping اسکرولِ داخلی درست کار می‌کند.
     return ListView(
       padding: EdgeInsets.zero,
+      shrinkWrap: true,
       physics: const ClampingScrollPhysics(),
       children: [
         KitNotice(

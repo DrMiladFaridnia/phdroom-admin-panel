@@ -107,16 +107,18 @@ StaffLandingDecision decideStaffLanding(AuthProvider auth) {
     regionId = -1;
   }
 
-  if (centerId > 0) {
+  // GHX-FIX1: persist institute/region-only scope (center=-1, region>0).
+  if (centerId > 0 || (centerId == -1 && regionId > 0)) {
     auth.updateContext(centerId: centerId, regionId: regionId);
   }
   auth.markNeedsRoleSelection(false);
 
   final home = _roleHomeFor(role, centerId: centerId);
+  final isInstitute = centerId == -1 && regionId > 0;
   return StaffLandingDecision.go(
     home,
-    centerId: centerId > 0 ? centerId : null,
-    regionId: centerId > 0 ? regionId : null,
+    centerId: (centerId > 0 || isInstitute) ? centerId : null,
+    regionId: (centerId > 0 || isInstitute) ? regionId : null,
   );
 }
 
@@ -153,11 +155,12 @@ Future<void> navigateStaffLanding(
   final centerId = decision.centerId;
   final regionId = decision.regionId;
   final isGlobal = centerId == -1 && regionId == 0;
+  final isInstitute = centerId == -1 && regionId != null && regionId > 0;
 
   if (centerId != null &&
       regionId != null &&
       route != '/role-selection' &&
-      (centerId > 0 || isGlobal)) {
+      (centerId > 0 || isGlobal || isInstitute)) {
     try {
       final centerService = CenterService();
       final result = await centerService.setCenter(

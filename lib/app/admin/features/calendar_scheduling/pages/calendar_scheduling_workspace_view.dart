@@ -62,7 +62,10 @@ class _CalendarSchedulingWorkspaceViewState
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final resolved = resolveAndSyncCenterScope(context);
-      if (resolved.$1 <= 0 && !_autoPickAttempted) {
+      // GHX-FIX1: institute (-1, region>0) is a valid scope — don't force center.
+      final hasScope =
+          resolved.$1 > 0 || (resolved.$1 == -1 && resolved.$2 > 0);
+      if (!hasScope && !_autoPickAttempted) {
         _autoPickAttempted = true;
         _pickCenter();
       }
@@ -263,7 +266,10 @@ class _CalendarSchedulingWorkspaceViewState
   Widget build(BuildContext context) {
     final center = context.watch<CenterProvider>();
     final resolved = resolveAndSyncCenterScope(context);
-    final hasCenter = resolved.$1 > 0 || center.centerId > 0;
+    final hasCenter = resolved.$1 > 0 ||
+        center.centerId > 0 ||
+        (resolved.$1 == -1 && resolved.$2 > 0) ||
+        (center.centerId == -1 && center.regionId > 0);
     final primary = context.primary;
     final visibleTabs = visibleCalendarOpsTabs(ref);
     final preferIndex = calendarOpsTabIndexFor(visibleTabs, widget.initialTab);
@@ -296,13 +302,13 @@ class _CalendarSchedulingWorkspaceViewState
                       ),
                       const SizedBox(height: 10),
                       Text(
-                        'برای ورود به تقویم و کارگاه‌ها یک مرکز انتخاب کنید',
+                        'برای ورود به تقویم و کارگاه‌ها یک مرکز یا موسسه انتخاب کنید',
                         textAlign: TextAlign.center,
                         style: StudioVisuals.body(13),
                       ),
                       const SizedBox(height: 20),
                       AdminButton(
-                        label: 'انتخاب مرکز تابان',
+                        label: 'انتخاب مرکز / موسسه',
                         icon: Icons.swap_horiz_rounded,
                         onPressed: _pickCenter,
                       ),

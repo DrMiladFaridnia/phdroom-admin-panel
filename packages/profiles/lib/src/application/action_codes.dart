@@ -31,3 +31,27 @@ abstract final class GhadirRequestsActions {
   static const view = 'ghadir_requests.view';
   static const review = 'ghadir_requests.review';
 }
+
+/// GW5-01 · A-04 staged graduation (menu: existing /support/graduation).
+abstract final class GhadirGraduationActions {
+  static const view = 'ghadir_graduation.view';
+  static const advance = 'ghadir_graduation.advance';
+}
+
+/// GW5-04 · G-01/G-02 HR employees and performance bonus.
+abstract final class GhadirHrActions {
+  static const view = 'ghadir_hr.view';
+  static const manage = 'ghadir_hr.manage';
+}
+
+/// GW5-02 · A-05 student cultural/research activity skeleton.
+abstract final class GhadirStudentActivityActions {
+  static const view = 'ghadir_student_activity.view';
+  static const manage = 'ghadir_student_activity.manage';
+}
+
+/// GW5-07 · N-01 organizational social need (not messenger/feed).
+abstract final class GhadirOrgActions {
+  static const view = 'ghadir_org.view';
+  static const manage = 'ghadir_org.manage';
+}

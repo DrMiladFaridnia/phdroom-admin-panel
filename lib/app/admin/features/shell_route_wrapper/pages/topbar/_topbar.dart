@@ -83,6 +83,7 @@ class TopBarWidget extends StatelessWidget implements PreferredSizeWidget {
       final bool hideBack = (authProvider.userType == 'customer')
           ? !shouldShowCustomerHeaderBack(context, location: loc)
           : adminFooterShowsOnPath(loc ?? '');
+      final bool compactDesktop = AdminDesktopLayout.isCompactOf(context);
       final Widget? chromeLeading = hideBack
           ? null
           : HatefHeaderBackButton(
@@ -95,7 +96,10 @@ class TopBarWidget extends StatelessWidget implements PreferredSizeWidget {
           : IconButton(
               onPressed: onMenuTap,
               tooltip: 'منو',
-              icon: const Icon(Icons.menu_rounded, size: 22),
+              icon: Icon(
+                Icons.menu_rounded,
+                size: compactDesktop ? 20 : 22,
+              ),
             );
 
       final Widget? leading = rf.ResponsiveValue<Widget?>(
@@ -109,6 +113,18 @@ class TopBarWidget extends StatelessWidget implements PreferredSizeWidget {
         defaultValue: chromeLeading,
       ).value;
 
+      final double? toolbarH = compactDesktop
+          ? AdminDesktopLayout.compactTopBarHeight
+          : rf.ResponsiveValue<double?>(
+              context,
+              conditionalValues: [
+                rf.Condition.largerThan(
+                  name: BreakpointName.SM.name,
+                  value: 68,
+                ),
+              ],
+            ).value;
+
       return AppBar(
         leading: leading,
         automaticallyImplyLeading: false,
@@ -116,12 +132,7 @@ class TopBarWidget extends StatelessWidget implements PreferredSizeWidget {
         title: const PageIdentityHeader(),
         centerTitle: false,
         titleSpacing: 0,
-        toolbarHeight: rf.ResponsiveValue<double?>(
-          context,
-          conditionalValues: [
-            rf.Condition.largerThan(name: BreakpointName.SM.name, value: 68),
-          ],
-        ).value,
+        toolbarHeight: toolbarH,
         backgroundColor: Colors.white,
         foregroundColor: cs.onSurface,
         surfaceTintColor: Colors.transparent,
@@ -131,13 +142,14 @@ class TopBarWidget extends StatelessWidget implements PreferredSizeWidget {
           bottom: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.45)),
         ),
         actions: [
+          // compact: فقط ساعت کوتاه؛ تاریخ کامل روی مانیتور راحت.
           if (MediaQuery.sizeOf(context).width >= 720)
             Padding(
-              padding: const EdgeInsetsDirectional.only(end: 8),
+              padding: EdgeInsetsDirectional.only(end: compactDesktop ? 4 : 8),
               child: _HeaderMetaChip(
                 icon: Icons.calendar_today_rounded,
-                label: dateLabel,
-                trailing: timeLabel,
+                label: compactDesktop ? timeLabel : dateLabel,
+                trailing: compactDesktop ? null : timeLabel,
               ),
             ),
           if (!(authProvider.userType == 'customer')) ...[
@@ -379,33 +391,38 @@ class _HeaderMetaChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
+    final compact = AdminDesktopLayout.isCompactOf(context);
     return Container(
-      height: 40,
-      padding: const EdgeInsetsDirectional.only(start: 10, end: 12),
+      height: compact ? 34 : 40,
+      padding: EdgeInsetsDirectional.only(
+        start: compact ? 8 : 10,
+        end: compact ? 10 : 12,
+      ),
       decoration: BoxDecoration(
         color: cs.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(compact ? 10 : 12),
         border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.7)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 15, color: cs.primary),
-          const SizedBox(width: 8),
+          Icon(icon, size: compact ? 13 : 15, color: cs.primary),
+          SizedBox(width: compact ? 6 : 8),
           ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 220),
+            constraints: BoxConstraints(maxWidth: compact ? 120 : 220),
             child: Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.labelMedium?.copyWith(
                 fontWeight: FontWeight.w700,
+                fontSize: compact ? 12 : null,
                 color: cs.onSurface,
               ),
             ),
           ),
           if (trailing != null && trailing!.isNotEmpty) ...[
-            const SizedBox(width: 8),
+            SizedBox(width: compact ? 6 : 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
               decoration: BoxDecoration(

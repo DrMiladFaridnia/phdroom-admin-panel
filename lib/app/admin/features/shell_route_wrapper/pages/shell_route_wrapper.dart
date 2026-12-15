@@ -13,6 +13,7 @@ import 'package:smart_admin_app/shared/_host/app/widgets/curved_footer_nav/curve
 import 'package:smart_admin_app/shared/_host/app/widgets/mobile_page_header/mobile_page_header.dart';
 import 'package:smart_admin_app/app/widgets/shell_canvas/shell_canvas.dart';
 import 'package:smart_admin_app/shared/_host/app/widgets/widgets.dart';
+import 'package:smart_admin_app/shared/_host/app/widgets/commerce_admin/admin_desktop_layout.dart';
 import 'package:smart_admin_app/app/admin/features/shell_route_wrapper/pages/components/_components.dart';
 
 class ShellRouteWrapper extends StatefulWidget {
@@ -42,6 +43,8 @@ class _ShellRouteWrapperState extends State<ShellRouteWrapper> {
   // می‌آید و setState اضافه فقط یک فریم لگ روی هر ناوبری شل می‌ساخت.
 
   bool isLargeSidebarExpanded = true;
+  /// آخرین وضعیت compact — برای جمع‌کردن خودکار سایدبار به ریل آیکونی.
+  bool? _lastCompactDesktop;
   bool _menusLoaded = false;
   bool _isInitialized = false;
   bool _isReady = false;
@@ -163,7 +166,7 @@ class _ShellRouteWrapperState extends State<ShellRouteWrapper> {
     }
 
     // متقاضی نقش (RoleModel) ندارد؛ دامنه‌اش از پروفایل خودش می‌آید (منطقهٔ
-    // جانا). همیشه همگام می‌شود تا اگر قبلاً اشتباهاً روی (-1, 0) «بهار نکو /
+    // هاتف). همیشه همگام می‌شود تا اگر قبلاً اشتباهاً روی (-1, 0) «بهار نکو /
     // مدیریت کل» نشسته باشد، اصلاح شود.
     if ((authProvider.userType == 'customer')) {
       final c = authProvider.customerCenterId;
@@ -360,6 +363,23 @@ class _ShellRouteWrapperState extends State<ShellRouteWrapper> {
     // دسکتاپ بود. ملاک همان آستانهٔ داشبورد است — با بوم ثابت داخلش عرض
     // همیشه ۱۹۲۰ است و این شرط برقرار می‌ماند.
     final bool isLaptop = !appChromeModeOf(context);
+    final bool compactDesktop = AdminDesktopLayout.isCompactOf(context);
+    // ورود به compact → ریل آیکونی؛ خروج → منوی کامل (کلیک منو باز/بسته می‌کند).
+    if (_lastCompactDesktop != compactDesktop) {
+      final enteredCompact =
+          compactDesktop && (_lastCompactDesktop == false || _lastCompactDesktop == null);
+      final leftCompact = !compactDesktop && _lastCompactDesktop == true;
+      _lastCompactDesktop = compactDesktop;
+      if (enteredCompact || leftCompact) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          setState(() {
+            if (enteredCompact) isLargeSidebarExpanded = false;
+            if (leftCompact) isLargeSidebarExpanded = true;
+          });
+        });
+      }
+    }
 
     // فقط Center + Sidebar — نه Auth کامل. Consumer3(Auth) با هر
     // hydrateSession کل داشبورد را از نو می‌ساخت و حس سفید/لگ می‌داد.
@@ -441,7 +461,10 @@ class _ShellRouteWrapperState extends State<ShellRouteWrapper> {
         final Widget content = Padding(
           padding: EdgeInsets.only(
             // موبایل (ادمین و مشتری): فاصلهٔ ۱۲ پیکسلی زیر هدر یک نوار خالی می‌ساخت.
-            top: appChromeModeOf(context) ? 0 : _kContentTopGap,
+            // compact دسکتاپ: فاصلهٔ کمتر برای جا دادن ردیف‌های بیشتر جدول.
+            top: appChromeModeOf(context)
+                ? 0
+                : (compactDesktop ? 6.0 : _kContentTopGap),
           ),
           child: ShellCanvas(
             child: SizedBox.expand(

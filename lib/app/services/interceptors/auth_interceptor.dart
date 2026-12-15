@@ -108,11 +108,12 @@ class AuthInterceptor extends Interceptor {
 
     // Active panel center → every API call (calendar/workshops/plans).
     // Prefer AuthProvider session scope; never invent a center for customers.
+    // GHX-FIX1: institute scope sends X-Center-Id: -1 so backend keeps region.
     final auth = AuthProvider.active;
     if (auth != null && auth.isAuthenticated && !(auth.userType == 'customer')) {
       final cid = auth.currentCenterId;
       final rid = auth.currentRegionId;
-      if (cid > 0) {
+      if (cid > 0 || (cid == -1 && rid > 0)) {
         options.headers['X-Center-Id'] = cid.toString();
       }
       if (rid >= 0) {

@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart'; // ← این خط حیاتی است
 import 'package:persian_number_utility/persian_number_utility.dart';
+import 'package:smart_admin_app/shared/_host/app/core/utils/number_helper.dart';
 
 /// ابزار مشترک نمایش عدد فارسی با جداکنندهٔ هزارگان
 class PersianNumbers {
@@ -7,10 +8,7 @@ class PersianNumbers {
 
   /// «1234567» / «۱۲۳۴۵۶۷» → «۱,۲۳۴,۵۶۷»
   static String grouped(Object value) {
-    final digits = value.toString().toEnglishDigit().replaceAll(
-          RegExp(r'[^0-9]'),
-          '',
-        );
+    final digits = DigitNormalizer.onlyLatinDigits(value.toString());
     if (digits.isEmpty) return value.toString();
     final sb = StringBuffer();
     for (var i = 0; i < digits.length; i++) {
@@ -30,9 +28,7 @@ class PersianDigitsInputFormatter extends TextInputFormatter {
     TextEditingValue oldValue,
     TextEditingValue newValue,
   ) {
-    final digits = newValue.text
-        .toEnglishDigit()
-        .replaceAll(RegExp(r'[^0-9]'), '');
+    final digits = DigitNormalizer.onlyLatinDigits(newValue.text);
     final formatted = digits.toPersianDigit();
     final offset = digits.length == formatted.length
         ? newValue.selection.baseOffset.clamp(0, formatted.length)
@@ -54,14 +50,14 @@ class PersianGroupedDigitsInputFormatter extends TextInputFormatter {
     TextEditingValue oldValue,
     TextEditingValue newValue,
   ) {
-    final english = newValue.text.toEnglishDigit();
-    final digits = english.replaceAll(RegExp(r'[^0-9]'), '');
+    final latin = DigitNormalizer.toLatinDigits(newValue.text);
+    final digits = DigitNormalizer.onlyLatinDigits(latin);
     final formatted = PersianNumbers.grouped(digits);
 
     // تعداد ارقام قبل از کرسر (نه کاراکتر) تا بعد از فرمت گم نشود
-    final caret = newValue.selection.baseOffset.clamp(0, english.length);
+    final caret = newValue.selection.baseOffset.clamp(0, latin.length);
     final digitsBefore =
-        english.substring(0, caret).replaceAll(RegExp(r'[^0-9]'), '').length;
+        DigitNormalizer.onlyLatinDigits(latin.substring(0, caret)).length;
 
     var newOffset = 0;
     if (digitsBefore > 0) {
@@ -91,20 +87,16 @@ class PersianDigitInputFormatter extends TextInputFormatter {
     TextEditingValue oldValue,
     TextEditingValue newValue,
   ) {
-    // تبدیل تمام اعداد موجود به انگلیسی
-    String newText = newValue.text.toEnglishDigit();
+    // فارسی/عربی → لاتین، سپس فقط رقم
+    final latin = DigitNormalizer.toLatinDigits(newValue.text);
+    final filtered = DigitNormalizer.onlyLatinDigits(latin);
 
-    // حذف هر کاراکتر غیرعددی
-    final filtered = newText.replaceAll(RegExp(r'[^0-9]'), '');
-
-    if (filtered == newText) {
-      // اگر تغییری در محتوا ایجاد نشده، فقط مقدار جدید را با تبدیل اعداد برمی‌گردانیم
+    if (filtered == latin) {
       return newValue.copyWith(text: filtered);
     }
 
-    // محاسبه‌ی موقعیت جدید کرسر
     final int offset = newValue.selection.baseOffset;
-    final int removedCount = newText.length - filtered.length;
+    final int removedCount = latin.length - filtered.length;
     final int newOffset = (offset - removedCount).clamp(0, filtered.length);
 
     return TextEditingValue(

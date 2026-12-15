@@ -212,41 +212,27 @@ class _AdminMobileSheet extends StatelessWidget {
                             BorderRadius.circular(MDialogs.pillRadius),
                       ),
                     ),
-                    // هدر + بدنه داخل یک اسکرول واحد.
-                    // SliverFillRemaining(hasScrollBody: true) بدنه‌های Column
-                    // بدون اسکرولِ داخلی را سرریز می‌کرد و اسکرول را می‌کشت؛
-                    // این‌جا همیشه یک SingleChildScrollView داریم تا هم فرم‌های
-                    // Column و هم ListViewهای shrinkWrap‌شده پیمایش شوند.
-                    // دکمه‌ها فوترِ چسبان می‌مانند تا همیشه در دید باشند.
+                    // عنوان ثابت + بدنهٔ اسکرول + فوتر چسبان.
+                    // اگر body خودش ScrollView/ListView باشد (حتی بدون
+                    // shrinkWrap) ارتفاعِ باقی‌مانده را می‌گیرد و اسکرول
+                    // می‌کند — وگرنه فقط هالهٔ barrier می‌ماند و شیت خالی
+                    // دیده می‌شود. Column/فرم‌های غیر اسکرول همچنان داخل
+                    // SingleChildScrollView می‌روند تا اورفلو نگیرند.
+                    // دکمه‌ها بیرون از اسکرول می‌مانند تا همیشه قابل لمس باشند.
                     Expanded(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: MDialogs.pageGap,
                         ),
-                        child: LayoutBuilder(
-                          builder: (context, bodyConstraints) {
-                            return SingleChildScrollView(
-                              physics: const AlwaysScrollableScrollPhysics(
-                                parent: BouncingScrollPhysics(),
-                              ),
-                              child: ConstrainedBox(
-                                constraints: BoxConstraints(
-                                  minHeight: bodyConstraints.maxHeight,
-                                ),
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    const SizedBox(height: 4),
-                                    _mobileTitleRow(palette),
-                                    const SizedBox(height: 12),
-                                    body,
-                                    const SizedBox(height: 8),
-                                  ],
-                                ),
-                              ),
-                            );
-                          },
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const SizedBox(height: 4),
+                            _mobileTitleRow(palette),
+                            const SizedBox(height: 12),
+                            Expanded(child: _mobileScrollableBody(body)),
+                            const SizedBox(height: 8),
+                          ],
                         ),
                       ),
                     ),
@@ -389,6 +375,26 @@ class _AdminMobileSheet extends StatelessWidget {
           color: MDialogs.border.withValues(alpha: 0.7),
         ),
       ],
+    );
+  }
+
+  /// بدنهٔ شیت موبایل:
+  /// • ScrollView بدون shrinkWrap → ارتفاعِ باقی (اسکرولِ خودش)
+  /// • Column / ListViewهای shrinkWrap → اسکرولِ والد تا اورفلو/شیت‌خالی نماند
+  Widget _mobileScrollableBody(Widget body) {
+    if (body is ScrollView && !body.shrinkWrap) return body;
+    return LayoutBuilder(
+      builder: (context, bodyConstraints) {
+        return SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
+          ),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: bodyConstraints.maxHeight),
+            child: body,
+          ),
+        );
+      },
     );
   }
 

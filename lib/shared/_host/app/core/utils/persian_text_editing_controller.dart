@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:persian_number_utility/persian_number_utility.dart';
+import 'package:smart_admin_app/shared/_host/app/core/utils/number_helper.dart';
 
 /// یک TextEditingController که تمام اعداد ورودی را به انگلیسی تبدیل کرده و
 /// در نمایش (UI) به فارسی نشان می‌دهد.
 class PersianTextEditingController extends TextEditingController {
   PersianTextEditingController({String? text})
-    : super(text: text?.toEnglishDigit());
+    : super(text: text == null ? null : DigitNormalizer.toLatinDigits(text));
 
-  /// مقدار انگلیسی خام (برای ارسال به API یا ذخیره‌سازی)
-  String get englishText => super.value.text;
+  /// مقدار انگلیسی خام (ممکن است فاصله/جداکننده داشته باشد).
+  String get englishText => DigitNormalizer.toLatinDigits(super.value.text);
+
+  /// فقط ارقام لاتین — برای API / validation شماره، کد ملی، OTP.
+  String get latinDigits => DigitNormalizer.onlyLatinDigits(super.value.text);
 
   @override
   TextEditingValue get value {
@@ -19,8 +23,8 @@ class PersianTextEditingController extends TextEditingController {
 
   @override
   set value(TextEditingValue newValue) {
-    final englishText = newValue.text.toEnglishDigit();
-    final updatedValue = newValue.copyWith(text: englishText);
+    final latin = DigitNormalizer.toLatinDigits(newValue.text);
+    final updatedValue = newValue.copyWith(text: latin);
     super.value = updatedValue;
   }
 

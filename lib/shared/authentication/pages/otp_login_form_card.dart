@@ -77,6 +77,7 @@ class OtpLoginFormCardState extends State<OtpLoginFormCard> {
   bool _isVerifying = false;
   bool _otpSent = false;
   String _sentPhone = '';
+  String? _actionError;
   Timer? _sendDebounce;
   Timer? _resendTimer;
   int _resendSeconds = 0;
@@ -242,7 +243,7 @@ class OtpLoginFormCardState extends State<OtpLoginFormCard> {
   void _emitShellMetrics({bool blocked = false, bool otpError = false}) {
     final digits = <int>[];
     for (final c in _otpControllers) {
-      final t = c.text.toEnglishDigit().replaceAll(RegExp(r'[^0-9]'), '');
+      final t = DigitNormalizer.onlyLatinDigits(c.text);
       if (t.isEmpty) break;
       digits.add(int.parse(t[0]));
     }
@@ -329,7 +330,7 @@ class OtpLoginFormCardState extends State<OtpLoginFormCard> {
 
   String get _otp {
     return _otpControllers.map((c) {
-      final d = c.text.toEnglishDigit().replaceAll(RegExp(r'[^0-9]'), '');
+      final d = DigitNormalizer.onlyLatinDigits(c.text);
       return d.isEmpty ? '' : d[0];
     }).join();
   }
@@ -340,33 +341,50 @@ class OtpLoginFormCardState extends State<OtpLoginFormCard> {
   bool get _phoneIsComplete =>
       LoginPhoneFormatter.isComplete(_phoneController.text);
 
+  void _showActionError(String message) {
+    final msg = message.trim().isEmpty
+        ? 'خطایی رخ داد. لطفاً دوباره تلاش کنید'
+        : message.trim();
+    if (mounted) {
+      setState(() => _actionError = msg);
+    }
+    ToastService().showErrorGlobal(msg);
+  }
+
   Future<void> _handleSendOTP() async {
     final phone = _fullPhoneNumber;
     if (!_phoneIsComplete) {
-      ToastService().showErrorGlobal(
-        'لطفاً شماره را ۱۱ رقمی و با ۰۹ وارد کنید',
-      );
+      _showActionError('لطفاً شماره را ۱۱ رقمی و با ۰۹ وارد کنید');
       return;
     }
     if (_isSendingOTP) return;
 
-    setState(() => _isSendingOTP = true);
+    setState(() {
+      _isSendingOTP = true;
+      _actionError = null;
+    });
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final result = await authProvider.sendOTP(phone);
+    bool result = false;
+    try {
+      result = await authProvider.sendOTP(phone);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSendingOTP = false);
+      _showActionError('ارسال کد ناموفق بود. اتصال اینترنت یا آدرس API را بررسی کنید');
+      return;
+    }
     if (!mounted) return;
     setState(() {
       _isSendingOTP = false;
       if (result) {
         _otpSent = true;
         _sentPhone = phone;
+        _actionError = null;
       }
     });
     if (result) {
       _startResendCooldown();
       _notifyMobileStep();
-    }
-
-    if (result) {
       ToastService().showSuccessGlobal('کد تأیید ارسال شد');
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -374,10 +392,10 @@ class OtpLoginFormCardState extends State<OtpLoginFormCard> {
       });
     } else {
       final error = authProvider.errorMessage;
-      ToastService().showErrorGlobal(
+      _showActionError(
         (error != null && error.trim().isNotEmpty)
             ? error
-            : 'شماره تماس موجود نیست یا خطا رخ داده',
+            : 'ارسال کد ناموفق بود. لطفاً دوباره تلاش کنید',
       );
     }
   }
@@ -444,21 +462,32 @@ class OtpLoginFormCardState extends State<OtpLoginFormCard> {
 
     final phone = _fullPhoneNumber;
     if (phone.length < 10 || phone.length > 11) {
-      ToastService().showErrorGlobal('لطفاً شماره تماس را کامل وارد کنید');
+      _showActionError('لطفاً شماره تماس را کامل وارد کنید');
       return;
     }
     if (!_otpSent || phone != _sentPhone) {
-      ToastService().showErrorGlobal('ابتدا کد تأیید را ارسال کنید');
+      _showActionError('ابتدا کد تأیید را ارسال کنید');
       return;
     }
     if (_otp.length < 6) {
-      ToastService().showErrorGlobal('لطفاً کد ۶ رقمی را کامل وارد کنید');
+      _showActionError('لطفاً کد ۶ رقمی را کامل وارد کنید');
       return;
     }
 
-    setState(() => _isVerifying = true);
+    setState(() {
+      _isVerifying = true;
+      _actionError = null;
+    });
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final success = await authProvider.verifyOTP(phone, _otp);
+    bool success = false;
+    try {
+      success = await authProvider.verifyOTP(phone, _otp);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isVerifying = false);
+      _showActionError('تأیید کد ناموفق بود. لطفاً دوباره تلاش کنید');
+      return;
+    }
     if (!mounted) return;
     setState(() => _isVerifying = false);
 
@@ -466,7 +495,7 @@ class OtpLoginFormCardState extends State<OtpLoginFormCard> {
       // MFA/auth_policy: AuthPolicyHost already navigates — no error toast.
       if (authProvider.authPolicyPending) return;
       final error = authProvider.errorMessage;
-      ToastService().showErrorGlobal(
+      _showActionError(
         (error != null && error.trim().isNotEmpty) ? error : 'کد نامعتبر است',
       );
       return;
@@ -902,28 +931,61 @@ class OtpLoginFormCardState extends State<OtpLoginFormCard> {
   bool get _isHatef => widget.shellVariant == LoginShellVariant.hatef;
   bool get _inkBtn => _isMobileLayout && !_isHatef;
 
+  Widget _actionErrorBanner() {
+    final msg = _actionError;
+    if (msg == null || msg.isEmpty) return const SizedBox.shrink();
+    final theme = LoginTheme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Text(
+        msg,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontFamily: 'Vazirmatn',
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+          height: 1.5,
+          color: theme.error,
+        ),
+      ),
+    );
+  }
+
   Widget _sendCodeButton() {
-    return LoginHtmlPrimaryButton(
-      key: const Key('primaryAuthButton'),
-      label: 'دریافت کد ورود',
-      busy: _isSendingOTP,
-      inkStyle: _inkBtn,
-      pill: _isHatef && _isMobileLayout,
-      showArrow: true,
-      onPressed: _phoneIsComplete ? _handleSendOTP : null,
+    // همیشه قابل کلیک — اگر شماره ناقص باشد پیام فارسی نشان می‌دهیم
+    // (قبلاً onPressed=null باعث می‌شد کلیک بی‌صدا هیچ بازخوردی ندهد).
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LoginHtmlPrimaryButton(
+          key: const Key('primaryAuthButton'),
+          label: 'دریافت کد ورود',
+          busy: _isSendingOTP,
+          inkStyle: _inkBtn,
+          pill: _isHatef && _isMobileLayout,
+          showArrow: true,
+          onPressed: _isSendingOTP ? null : _handleSendOTP,
+        ),
+        _actionErrorBanner(),
+      ],
     );
   }
 
   Widget _confirmButton() {
-    final canConfirm = _otp.length == 6 && !_isVerifying;
-    return LoginHtmlPrimaryButton(
-      key: const Key('primaryAuthButton'),
-      label: 'تأیید و ادامه',
-      busy: _isVerifying,
-      inkStyle: _inkBtn,
-      pill: _isHatef && _isMobileLayout,
-      showArrow: true,
-      onPressed: canConfirm ? _handleVerifyAndLogin : null,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LoginHtmlPrimaryButton(
+          key: const Key('primaryAuthButton'),
+          label: 'تأیید و ادامه',
+          busy: _isVerifying,
+          inkStyle: _inkBtn,
+          pill: _isHatef && _isMobileLayout,
+          showArrow: true,
+          onPressed: _isVerifying ? null : _handleVerifyAndLogin,
+        ),
+        _actionErrorBanner(),
+      ],
     );
   }
 

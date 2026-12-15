@@ -57,17 +57,29 @@ class ResponseHelper {
   static dynamic getRawData(dynamic responseData) {
     if (responseData == null) return null;
 
-    if (responseData is Map<String, dynamic>) {
+    // JSON maps are often Map<dynamic,dynamic>; normalize keys.
+    final asMap = responseData is Map<String, dynamic>
+        ? responseData
+        : (responseData is Map
+            ? <String, dynamic>{
+                for (final e in responseData.entries) e.key.toString(): e.value,
+              }
+            : null);
+
+    if (asMap != null) {
       // اولویت با data
-      if (responseData.containsKey('data')) {
-        return responseData['data'];
+      if (asMap.containsKey('data')) {
+        return asMap['data'];
       }
-      // سپس results
-      if (responseData.containsKey('results')) {
-        return responseData['results'];
+      // سپس results / items (paginated or GHX staff envelopes)
+      if (asMap.containsKey('results')) {
+        return asMap['results'];
+      }
+      if (asMap.containsKey('items')) {
+        return asMap['items'];
       }
       // در نهایت خود پاسخ
-      return responseData;
+      return asMap;
     }
 
     return responseData;
@@ -103,10 +115,19 @@ class ResponseHelper {
     final rawData = getRawData(responseData);
     if (rawData == null) return [];
 
+    Map<String, dynamic>? asMap(dynamic v) {
+      if (v is Map<String, dynamic>) return v;
+      if (v is Map) {
+        return {for (final e in v.entries) e.key.toString(): e.value};
+      }
+      return null;
+    }
+
     // اگر پاسخ موفق فقط شامل پیام باشد (data اصلی null بوده)، لیست خالی برگردان
-    if (rawData is Map<String, dynamic> &&
-        rawData.length <= 1 &&
-        rawData.containsKey('message')) {
+    final rawMap = asMap(rawData);
+    if (rawMap != null &&
+        rawMap.length <= 1 &&
+        rawMap.containsKey('message')) {
       return [];
     }
 
@@ -114,16 +135,31 @@ class ResponseHelper {
 
     if (rawData is List) {
       listData = rawData;
-    } else if (rawData is Map<String, dynamic>) {
-      listData = [rawData];
+    } else if (rawMap != null) {
+      // Nested paginated / items after unwrap (or still-wrapped)
+      final nested = rawMap['results'] ?? rawMap['items'] ?? rawMap['data'];
+      if (nested is List) {
+        listData = nested;
+      } else if (nested is Map) {
+        final n = asMap(nested);
+        final inner = n?['results'] ?? n?['items'];
+        if (inner is List) {
+          listData = inner;
+        } else {
+          listData = [rawMap];
+        }
+      } else {
+        listData = [rawMap];
+      }
     } else {
       return [];
     }
 
     if (fromJson != null) {
       return listData
-          .where((item) => item is Map<String, dynamic>)
-          .map((item) => fromJson(item))
+          .map(asMap)
+          .whereType<Map<String, dynamic>>()
+          .map(fromJson)
           .toList();
     }
 

@@ -108,4 +108,18 @@ class AiGatewayApiRepository implements AiGatewayRepository {
     );
     return AiDraftData.fromJson(_dataMap(res));
   }
+
+  @override
+  Future<AiDraftData> applyDraft(
+    int draftId, {
+    required int centerId,
+    required int regionId,
+  }) async {
+    final res = await _dio.post(
+      "${_base}drafts/$draftId/apply/",
+      data: const {},
+      queryParameters: _scope(centerId, regionId),
+    );
+    return AiDraftData.fromJson(_dataMap(res));
+  }
 }

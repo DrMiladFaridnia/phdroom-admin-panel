@@ -864,8 +864,11 @@ class ToastService {
           if (_overlayState != null && _queue.isNotEmpty && !_isShowing) {
             _showNext();
           } else {
+            // Fallback: اگر Overlay آماده نباشد حداقل پیام را لاگ کن
+            // (بنر خطای فرم ورود جداگانه نشان داده می‌شود).
+            final pending = _queue.isNotEmpty ? _queue.first.message : '';
             debugPrint(
-              '⚠️ ToastService: Overlay not available for showing toast',
+              '⚠️ ToastService: Overlay not available — $pending',
             );
           }
         });

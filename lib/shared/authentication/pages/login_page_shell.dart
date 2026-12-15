@@ -344,32 +344,20 @@ class _DesktopPane extends StatelessWidget {
               ),
             ),
           ),
-          // HTML .foot — پشتیبانی + نسخهٔ ۲.۴
+          // HTML .foot — پشتیبانی
           Container(
             height: 72,
             decoration: const BoxDecoration(
               border: Border(top: BorderSide(color: Color(0xFFEEF1F4))),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'مشکل در ورود؟ با پشتیبانی مرکز تماس بگیرید.',
-                  style: TextStyle(
-                    fontFamily: 'Vazirmatn',
-                    fontSize: 13,
-                    color: theme.muted,
-                  ),
-                ),
-                Text(
-                  'نسخهٔ ۲.۴',
-                  style: TextStyle(
-                    fontFamily: 'Vazirmatn',
-                    fontSize: 13,
-                    color: theme.muted,
-                  ),
-                ),
-              ],
+            alignment: Alignment.centerRight,
+            child: Text(
+              'مشکل در ورود؟ با پشتیبانی مرکز تماس بگیرید.',
+              style: TextStyle(
+                fontFamily: 'Vazirmatn',
+                fontSize: 13,
+                color: theme.muted,
+              ),
             ),
           ),
         ],

@@ -18,6 +18,9 @@ class AiGatewayStrings {
   static const bookingSuggestionHint = 'پیشنهاد بازه/ظرفیت (بدون رزرو خودکار)';
   static const sessionNoteDraftHint = 'پیش‌نویس یادداشت جلسه';
   static const reportNarrativeHint = 'پیش‌نویس متن تجمیعی گزارش';
+  static const portalAssistantHint = 'پاسخ پیش‌نویس دستیار پرتال (منتشر نمی‌شود)';
+  static const letterDraftHint = 'پیش‌نویس متن نامه (بدون اعمال خودکار)';
+  static const apply = 'اعمال پس از تأیید';
 
   static String statusLabel(String status) {
     switch (status) {
@@ -43,6 +46,10 @@ class AiGatewayStrings {
       case 'booking':
       case 'booking_suggestion':
         return 'پیشنهاد نوبت';
+      case 'portal_assistant':
+        return 'دستیار پرتال';
+      case 'letter_draft':
+        return 'متن نامه';
       case 'message':
         return 'پیام';
       case 'clinical_case':
@@ -64,6 +71,10 @@ class AiGatewayStrings {
         return 'روایت گزارش';
       case 'booking_suggestion':
         return 'پیشنهاد نوبت';
+      case 'portal_assistant':
+        return 'دستیار پرتال';
+      case 'letter_draft':
+        return 'متن نامه';
       default:
         return code.trim().isEmpty ? '—' : 'الگو';
     }

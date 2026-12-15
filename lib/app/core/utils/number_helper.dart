@@ -2,8 +2,49 @@
 
 import 'package:persian_number_utility/persian_number_utility.dart';
 
+/// نرمال‌سازی ارقام فارسی/عربی به لاتین — مشترک برای شماره، کد ملی، OTP.
+class DigitNormalizer {
+  DigitNormalizer._();
+
+  static const _persian = '۰۱۲۳۴۵۶۷۸۹';
+  static const _arabic = '٠١٢٣٤٥٦٧٨٩';
+
+  /// ارقام فارسی (۰-۹) و عربی (٠-٩) → لاتین؛ بقیهٔ کاراکترها حفظ می‌شوند.
+  static String toLatinDigits(String input) {
+    if (input.isEmpty) return input;
+    final out = StringBuffer();
+    for (final unit in input.runes) {
+      final ch = String.fromCharCode(unit);
+      final pi = _persian.indexOf(ch);
+      if (pi >= 0) {
+        out.write(pi);
+        continue;
+      }
+      final ai = _arabic.indexOf(ch);
+      if (ai >= 0) {
+        out.write(ai);
+        continue;
+      }
+      out.write(ch);
+    }
+    return out.toString();
+  }
+
+  /// فقط ارقام لاتین ۰-۹ (پس از تبدیل فارسی/عربی).
+  static String onlyLatinDigits(String input) =>
+      toLatinDigits(input).replaceAll(RegExp(r'[^0-9]'), '');
+}
+
 /// کلاس کمکی برای کار با اعداد فارسی
 class NumberHelper {
+  /// تبدیل ارقام فارسی/عربی به لاتین (بدون حذف غیررقم).
+  static String toLatinDigits(String input) =>
+      DigitNormalizer.toLatinDigits(input);
+
+  /// فقط ارقام لاتین پس از نرمال‌سازی فارسی/عربی.
+  static String onlyLatinDigits(String input) =>
+      DigitNormalizer.onlyLatinDigits(input);
+
   /// تبدیل عدد به فارسی
   static String toPersian(dynamic number) {
     if (number == null) return '';

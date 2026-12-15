@@ -93,6 +93,25 @@ class GhadirMatchingApi {
     return _data(res);
   }
 
+  /// GHX-05 · فهرست پیشنهادها (فیلتر review_status اختیاری).
+  Future<Map<String, dynamic>> listSuggestions({
+    required int centerId,
+    required int regionId,
+    String? reviewStatus,
+    int? runId,
+  }) async {
+    final res = await _dio.get(
+      '$_base/suggestions/',
+      queryParameters: {
+        ..._scope(centerId, regionId),
+        if (reviewStatus != null && reviewStatus.isNotEmpty)
+          'review_status': reviewStatus,
+        if (runId != null) 'run_id': runId,
+      },
+    );
+    return _data(res);
+  }
+
   /// review_status: pending|approved|adjusted|rejected
   Future<Map<String, dynamic>> reviewScore(
     int scoreId, {

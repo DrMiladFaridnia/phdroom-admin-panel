@@ -83,24 +83,38 @@ class _AiGatewayDraftsViewState extends ConsumerState<AiGatewayDraftsView> {
   }
 
   Future<void> _approve(AiDraftData row) async {
+    final isLetter = row.targetType == 'letter_draft';
     final result = await showAdminConfirm(
       context,
       title: 'تأیید پیش‌نویس',
-      message:
-          'پیش‌نویس ${_targetLabel(row)} تأیید شود؟ این متن بدون تأیید انسانی ذخیره نمی‌شود.',
-      confirmLabel: AiGatewayStrings.approve,
+      message: isLetter
+          ? 'پیش‌نویس متن نامه تأیید و روی نامهٔ پیش‌نویس اعمال شود؟ بدون تأیید انسانی اعمال نمی‌شود.'
+          : 'پیش‌نویس ${_targetLabel(row)} تأیید شود؟ این متن بدون تأیید انسانی ذخیره/منتشر نمی‌شود.',
+      confirmLabel:
+          isLetter ? AiGatewayStrings.apply : AiGatewayStrings.approve,
       icon: Icons.fact_check_outlined,
     );
     if (!result.confirmed || !mounted) return;
     try {
       final center = p.Provider.of<CenterProvider>(context, listen: false);
-      await ref.read(aiGatewayRepositoryProvider).approveDraft(
-            row.id,
-            centerId: center.centerId,
-            regionId: center.regionId,
-          );
+      final repo = ref.read(aiGatewayRepositoryProvider);
+      await repo.approveDraft(
+        row.id,
+        centerId: center.centerId,
+        regionId: center.regionId,
+      );
+      if (isLetter) {
+        await repo.applyDraft(
+          row.id,
+          centerId: center.centerId,
+          regionId: center.regionId,
+        );
+      }
       if (!mounted) return;
-      ToastService().showSuccess(context, 'پیش‌نویس تأیید شد');
+      ToastService().showSuccess(
+        context,
+        isLetter ? 'پیش‌نویس تأیید و روی نامه اعمال شد' : 'پیش‌نویس تأیید شد',
+      );
       await _load();
     } catch (_) {
       if (!mounted) return;

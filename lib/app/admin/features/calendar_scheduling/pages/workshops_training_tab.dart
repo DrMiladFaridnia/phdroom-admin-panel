@@ -107,12 +107,13 @@ class _WorkshopsTrainingTabState extends ConsumerState<WorkshopsTrainingTab> {
       await waitForConcreteCenterScope(context);
       if (!mounted) return;
       final resolved = resolveAndSyncCenterScope(context);
-      if (resolved.$1 <= 0) {
+      final hasScope =
+          resolved.$1 > 0 || (resolved.$1 == -1 && resolved.$2 > 0);
+      if (!hasScope) {
         setState(() {
           _loading = false;
           _events = const [];
-          _error =
-              'مرکز را انتخاب کنید (این بخش روی مدیریت کل / بهار نکو کار نمی‌کند — تابان را انتخاب کنید)';
+          _error = 'مرکز یا موسسه را انتخاب کنید';
         });
         return;
       }

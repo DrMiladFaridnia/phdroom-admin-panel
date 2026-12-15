@@ -346,12 +346,10 @@ class _HubCard extends StatelessWidget {
           children: [
             Image.asset(
               LoginAssets.hubMark,
-              package: 'hatef',
               width: 54,
               errorBuilder: (_, __, ___) {
                 return Image.asset(
                   LoginAssets.brandLogo,
-                  package: 'hatef',
                   width: 54,
                 );
               },

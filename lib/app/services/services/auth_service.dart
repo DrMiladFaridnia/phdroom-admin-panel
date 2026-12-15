@@ -2,6 +2,7 @@
 
 import 'package:auth_policy/auth_policy.dart';
 import 'package:dio/dio.dart';
+import 'package:smart_admin_app/shared/_host/app/core/utils/number_helper.dart';
 import 'package:smart_admin_app/shared/_host/app/services/api_client.dart';
 import 'package:smart_admin_app/shared/_host/app/services/biometric_auth_service.dart';
 import 'package:smart_admin_app/shared/_host/app/models/api_error.dart';
@@ -120,9 +121,10 @@ class AuthService {
   // ============================================================
   Future<Map<String, dynamic>> sendOTP(String phoneNumber) async {
     try {
+      final normalized = DigitNormalizer.onlyLatinDigits(phoneNumber);
       final response = await _dio.post(
         'customers/auth/send-otp/',
-        data: {'phone_number': phoneNumber},
+        data: {'phone_number': normalized},
       );
 
       if (response.statusCode == 200) {
@@ -151,9 +153,11 @@ class AuthService {
   // ============================================================
   Future<Map<String, dynamic>> verifyOTP(String phoneNumber, String otp) async {
     try {
+      final phone = DigitNormalizer.onlyLatinDigits(phoneNumber);
+      final code = DigitNormalizer.onlyLatinDigits(otp);
       final response = await _dio.post(
         'customers/auth/verify-otp/',
-        data: {'phone_number': phoneNumber, 'otp': otp},
+        data: {'phone_number': phone, 'otp': code},
       );
 
       if (response.statusCode == 200) {

@@ -40,6 +40,76 @@ const Map<String, RouteBreadcrumbModel> routeBreadcrumbMap = {
     parentRoute: 'ارتباطات',
     childRoute: 'درخواست‌های اداری',
   ),
+  '/support/graduation': RouteBreadcrumbModel(
+    title: 'فارغ‌التحصیلی مرحله‌ای',
+    parentRoute: 'ارتباطات',
+    childRoute: 'فارغ‌التحصیلی مرحله‌ای',
+  ),
+  '/profiles/student-activities': RouteBreadcrumbModel(
+    title: 'فعالیت فرهنگی/پژوهشی',
+    parentRoute: 'پرونده‌ها',
+    childRoute: 'فعالیت فرهنگی/پژوهشی',
+  ),
+  '/hr/employees': RouteBreadcrumbModel(
+    title: 'کارکنان',
+    parentRoute: 'منابع انسانی',
+    childRoute: 'کارکنان',
+  ),
+  '/hr/bonuses': RouteBreadcrumbModel(
+    title: 'کارانه و عملکرد',
+    parentRoute: 'منابع انسانی',
+    childRoute: 'کارانه و عملکرد',
+  ),
+  '/org/social-needs': RouteBreadcrumbModel(
+    title: 'نیاز سازمانی اجتماعی',
+    parentRoute: 'سازمان',
+    childRoute: 'نیاز سازمانی اجتماعی',
+  ),
+  '/org/employers': RouteBreadcrumbModel(
+    title: 'کارفرمایان',
+    parentRoute: 'سازمان',
+    childRoute: 'کارفرمایان',
+  ),
+  '/org/social-projects': RouteBreadcrumbModel(
+    title: 'پروژه‌های اجتماعی',
+    parentRoute: 'سازمان',
+    childRoute: 'پروژه‌های اجتماعی',
+  ),
+  '/org/scholarships': RouteBreadcrumbModel(
+    title: 'بورسیه‌ها',
+    parentRoute: 'سازمان',
+    childRoute: 'بورسیه‌ها',
+  ),
+  '/profiles/instructors': RouteBreadcrumbModel(
+    title: 'بانک اساتید',
+    parentRoute: 'آموزش',
+    childRoute: 'بانک اساتید',
+  ),
+  '/faculty/courses': RouteBreadcrumbModel(
+    title: 'دوره‌های من',
+    parentRoute: 'آموزش',
+    childRoute: 'دوره‌های من',
+  ),
+  '/faculty/schedule': RouteBreadcrumbModel(
+    title: 'برنامه تدریس من',
+    parentRoute: 'آموزش',
+    childRoute: 'برنامه تدریس من',
+  ),
+  '/faculty/students': RouteBreadcrumbModel(
+    title: 'دانشجویان دوره',
+    parentRoute: 'آموزش',
+    childRoute: 'دانشجویان دوره',
+  ),
+  '/faculty/grades': RouteBreadcrumbModel(
+    title: 'ثبت نمره و حضور',
+    parentRoute: 'آموزش',
+    childRoute: 'ثبت نمره و حضور',
+  ),
+  '/faculty/profile': RouteBreadcrumbModel(
+    title: 'پروفایل من در بانک اساتید',
+    parentRoute: 'آموزش',
+    childRoute: 'پروفایل من در بانک اساتید',
+  ),
   '/messaging/admin': RouteBreadcrumbModel(
     title: 'چت و پیام‌رسانی',
     parentRoute: 'ارتباطات',

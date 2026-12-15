@@ -16,11 +16,11 @@ abstract class AppConfig {
 
   /// آدرس API بک‌اند.
   ///
-  /// پیش‌فرض = سرور عملیاتی. دیباگ LAN:
+  /// پیش‌فرض محلی = Django روی 8000. سرور عملیاتی / LAN:
   /// `--dart-define=API_BASE_URL=http://192.168.1.203:8095`
   static const apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://192.168.1.203:8095',
+    defaultValue: 'http://127.0.0.1:8000',
   );
 
   /// پایهٔ تصاویر/اَسِت‌های سنگین — همیشه از سرور (نه داخل APK).

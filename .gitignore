@@ -77,20 +77,3 @@ _build_web*.txt
 _run_chrome.txt
 jwt.tmp
 
-
-# pushed-clean extras
-.env
-*.pem
-*.p12
-*.jks
-*.keystore
-node_modules/
-build/
-.dart_tool/
-__pycache__/
-*.pyc
-venv/
-.venv/
-.pytest_cache/
-.idea/
-.vscode/
