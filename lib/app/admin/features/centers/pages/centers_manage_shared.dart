@@ -248,8 +248,6 @@ class CentersHubActions {
     if (ok == true) await reload();
   }
 
-  Future<void> openHatef() => showCenterHatefDialog(context);
-
   Future<void> openSharing() => showCenterSharingDialog(context);
 
   List<HubModule> buildModules() {
@@ -308,16 +306,6 @@ class CentersHubActions {
         onTap: openPolicies,
       ),
       HubModule(
-        title: CentersStrings.cardHatef,
-        subtitle: CentersStrings.cardHatefHelp,
-        icon: Icons.link_outlined,
-        status: 'همگام‌سازی',
-        statusTone: HubPillTone.info,
-        accent: HubAccent.rose,
-        section: HubSection.connections,
-        onTap: openHatef,
-      ),
-      HubModule(
         title: CentersStrings.cardSharing,
         subtitle: CentersStrings.cardSharingHelp,
         icon: Icons.handshake_outlined,
@@ -353,7 +341,7 @@ String hubSectionTitle(HubSection section) => switch (section) {
 String hubSectionHelp(HubSection section) => switch (section) {
       HubSection.identity => 'چهره رسمی مرکز و شعب فعال',
       HubSection.operations => 'کاتالوگ، تعرفه و قوانین نوبت',
-      HubSection.connections => 'جانا، اشتراک منابع و ماژول‌ها',
+      HubSection.connections => 'اشتراک منابع و ماژول‌های مؤسسه',
     };
 
 class HubStatusPill extends StatelessWidget {

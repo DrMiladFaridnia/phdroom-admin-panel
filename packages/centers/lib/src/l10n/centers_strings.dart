@@ -12,8 +12,6 @@ class CentersStrings {
   static const cardCatalog = 'کاتالوگ خدمات و تعرفه‌های پایه';
   static const cardCatalogHelp =
       'نام خدمت، مدت، قیمت پایه، حالت ارائه، گروه منابع و بیعانه';
-  static const cardHatef = 'اتصال به جانا';
-  static const cardHatefHelp = 'پیوندهای مشتری به جانا و همگام‌سازی امن';
   static const cardSharing = 'اشتراک منابع بین‌مرکزی';
   static const cardSharingHelp = 'قراردادهای ظرفیت اشتراکی با مراکز دیگر';
   static const cardAiModules = 'تنظیمات هوش مصنوعی و ماژول‌ها';

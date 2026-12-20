@@ -211,13 +211,10 @@ flutter:
   
   # تصاویر سنگین از سرور (SmartImage + SERVER_ASSET_BASE)؛ فقط آیکن برند در APK.
   assets:
-    - assets/app_icons/hatef.jpg
-    - assets/app_icons/hatef_header_logo.png
-    - assets/app_icons/hatef_brand_logo.png
-    - assets/app_icons/hatef_login_hub_mark.png
-    - assets/app_icons/bahar_neko.jpg
-    - assets/app_icons/bahar_neko_mark.jpg
-    - assets/app_icons/bahar_neko_plus_launcher.png
+    - assets/app_icons/phdroom_logo.png
+    - assets/app_icons/phdroom_logo.svg
+    - assets/app_icons/phdroom_mark.png
+    - assets/app_icons/phdroom_mark.svg
     # صدا، تصویر بازی، مدل سه‌بعدی، چت و GeoJSON همه روی سرور هستند
     # (media/app_assets/{sounds,games,images}) — داخل APK/وب نیستند.
 
@@ -276,13 +273,13 @@ flutter_intl:
 #   dart run icons_launcher:create
 # (معادل اسکریپت pages/_gen_brand_icons.py که وب/اندروید/iOS را می‌سازد)
 icons_launcher:
-  image_path: "assets/app_icons/bahar_neko_plus_launcher.png"
+  image_path: "assets/app_icons/phdroom_mark.png"
   platforms:
     android:
       enable: true
       adaptive_icon:
         background: "#FFFFFF"   # رنگ پس‌زمینه آیکون اندروید
-        foreground: "assets/app_icons/bahar_neko_plus_launcher.png"
+        foreground: "assets/app_icons/phdroom_mark.png"
     ios:
       enable: true
     web:

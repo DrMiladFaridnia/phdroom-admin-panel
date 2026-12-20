@@ -224,13 +224,13 @@ class _WorkshopsTrainingTabState extends ConsumerState<WorkshopsTrainingTab> {
           : '';
       if (am.contains('مرکز') || e.response?.statusCode == 400) {
         msg =
-            'مرکز را انتخاب کنید (این بخش روی مدیریت کل / بهار نکو کار نمی‌کند — تابان را انتخاب کنید)';
+            'مرکز را انتخاب کنید (این بخش روی مدیریت کل / PhdRoom کار نمی‌کند — تابان را انتخاب کنید)';
       } else if (am.isNotEmpty) {
         msg = am;
       }
     } else if (e.toString().contains('مرکز')) {
       msg =
-          'مرکز را انتخاب کنید (این بخش روی مدیریت کل / بهار نکو کار نمی‌کند — تابان را انتخاب کنید)';
+          'مرکز را انتخاب کنید (این بخش روی مدیریت کل / PhdRoom کار نمی‌کند — تابان را انتخاب کنید)';
     }
     return msg;
   }

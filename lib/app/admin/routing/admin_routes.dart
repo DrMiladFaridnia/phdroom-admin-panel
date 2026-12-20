@@ -356,7 +356,7 @@ abstract class AdminAppRoutes {
       }
 
       // متقاضی: همیشه دامنهٔ پروفایل (جانا) را همگام کن — حتی اگر قبلاً
-      // اشتباهاً روی مدیریت کل (region=0 / بهار نکو) نشسته باشد.
+      // اشتباهاً روی مدیریت کل (region=0 / PhdRoom) نشسته باشد.
       // کارمند: فقط وقتی هنوز دامنه‌ای انتخاب نشده.
       // defer: setCenter وسط redirect/build → setState during build و قفل اسپینر.
       if (false /* admin app */ ||
@@ -1724,12 +1724,6 @@ GoRoute(
             redirect: (context, state) => '/centers/manage',
           ),
 
-// ========== Integrations / Hatef link (W6-01) → CentersManageView ==========
-GoRoute(
-            path: '/integrations/hatef-links',
-            redirect: (context, state) => '/centers/manage',
-          ),
-
 // ========== Referrals + clinical supervision (W5-04) ==========
 GoRoute(
             path: '/referrals',
@@ -2068,7 +2062,7 @@ GoRoute(
   ) {
     // ✅ متقاضی مرکز انتخاب نمی‌کند؛ دامنه‌اش همان چیزی است که در پروفایلش
     //    نشسته (مثلاً center=-1, region=29 = منطقهٔ «جانا»). قبلاً این‌جا
-    //    (-1, 0) قفل می‌شد که همان سنبلهٔ «مدیریت کل / بهار نکو» است.
+    //    (-1, 0) قفل می‌شد که همان سنبلهٔ «مدیریت کل / PhdRoom» است.
     if (false /* admin app */) {
       final c = authProvider.customerCenterId;
       final r = authProvider.customerRegionId;

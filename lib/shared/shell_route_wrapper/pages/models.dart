@@ -714,9 +714,9 @@ const Map<String, RouteBreadcrumbModel> routeBreadcrumbMap = {
 
   // ========== Cloud ==========
   '/cloud/regions': RouteBreadcrumbModel(
-    title: 'موسسه‌ها',
-    parentRoute: 'مدیریت ابر',
-    childRoute: 'لیست موسسه‌ها',
+    title: 'مؤسسه‌ها و واحدها',
+    parentRoute: 'مدیریت PhdRoom',
+    childRoute: 'مدیریت مؤسسه‌ها و واحدهای آموزشی',
   ),
   '/cloud/centers': RouteBreadcrumbModel(
     title: 'مراکز',

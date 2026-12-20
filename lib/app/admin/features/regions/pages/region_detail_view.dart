@@ -24,6 +24,12 @@ import 'package:smart_admin_app/app/admin/features/regions/pages/components/_men
 import 'package:smart_admin_app/app/admin/features/regions/pages/components/_topbar.dart';
 import 'package:smart_admin_app/shared/_host/app/services/services/toast_service.dart';
 import 'package:smart_admin_app/shared/_host/app/providers/_dynamic_theme_provider.dart';
+import 'package:smart_admin_app/shared/_host/app/services/services/user_service.dart';
+import 'package:smart_admin_app/shared/_host/app/services/services/role_service.dart';
+import 'package:smart_admin_app/shared/_host/app/models/role_model.dart';
+import 'package:smart_admin_app/shared/_host/app/widgets/commerce_admin/commerce_admin_shared.dart';
+import 'package:smart_admin_app/shared/_host/app/widgets/commerce_admin/admin_ui_kit.dart';
+import 'package:smart_admin_app/shared/dialogs/dialog_kit/dialog_kit.dart';
 
 class RegionDetailView extends StatefulWidget {
   const RegionDetailView({
@@ -435,6 +441,190 @@ class _RegionDetailViewState extends State<RegionDetailView>
     );
     if (result == true && mounted && !_isDisposed) {
       _loadData();
+    }
+  }
+
+  Future<void> _handleSetRegionManager() async {
+    if (_isDisposed || !mounted || region == null) return;
+    final scope = Provider.of<CenterProvider>(context, listen: false);
+    final result = await UserService().getUsers(
+      page: 1,
+      pageSize: 100,
+      centerId: scope.centerId,
+      regionId: scope.regionId,
+    );
+    if (!mounted || result['success'] != true) {
+      if (mounted) {
+        _errorHandler.handleError(
+          context,
+          '${result['error'] ?? 'دریافت کاربران مؤسسه ناموفق بود'}',
+        );
+      }
+      return;
+    }
+    final users = (result['results'] as List? ?? const []).toList();
+    if (users.isEmpty) {
+      _errorHandler.handleError(
+        context,
+        'ابتدا حساب مدیر را در همین مؤسسه ایجاد کنید.',
+      );
+      return;
+    }
+    final roleResult = await RoleService().getRoles(
+      page: 1,
+      centerId: scope.centerId,
+      regionId: scope.regionId,
+      forCenterId: -1,
+      forRegionId: region!.id,
+    );
+    if (!mounted) return;
+    if (roleResult['success'] != true) {
+      _errorHandler.handleError(
+        context,
+        '${roleResult['error'] ?? 'دریافت نقش‌های مؤسسه ناموفق بود'}',
+      );
+      return;
+    }
+    final managerRoles = (roleResult['results'] as List? ?? const [])
+        .whereType<RoleModel>()
+        .where((role) => role.isActive && role.code == 'center_admin')
+        .toList();
+    if (managerRoles.isEmpty) {
+      _errorHandler.handleError(
+        context,
+        'نقش مدیر مؤسسه برای این دامنه آماده نیست. ابتدا نقش center_admin را در سطح همین مؤسسه ایجاد و دسترسی‌های آن را تنظیم کنید.',
+      );
+      return;
+    }
+    dynamic selected;
+    for (final user in users) {
+      if (user.id == region!.managerId) {
+        selected = user;
+        break;
+      }
+    }
+    RoleModel? selectedRole = managerRoles.first;
+    final busy = ValueNotifier<bool>(false);
+    final saved = await showAdminDialog<bool>(
+      context,
+      title: 'مدیر مؤسسه',
+      subtitle: 'نقش مدیر مؤسسه به حساب انتخاب‌شده در همین دامنه اعطا می‌شود.',
+      icon: Icons.manage_accounts_outlined,
+      width: 560,
+      height: 440,
+      body: StatefulBuilder(
+        builder: (context, setLocal) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DropdownButtonFormField<dynamic>(
+              isExpanded: true,
+              initialValue: selected,
+              decoration: const InputDecoration(labelText: 'حساب مدیر'),
+              items: [
+                for (final user in users)
+                  DropdownMenuItem<dynamic>(
+                    value: user,
+                    child: Text(
+                      '${user.fullName ?? user.username} · ${user.username}',
+                    ),
+                  ),
+              ],
+              onChanged: (value) => setLocal(() => selected = value),
+            ),
+            const SizedBox(height: 16),
+            DropdownButtonFormField<RoleModel>(
+              isExpanded: true,
+              initialValue: selectedRole,
+              decoration: const InputDecoration(labelText: 'نقش مدیریتی'),
+              items: [
+                for (final role in managerRoles)
+                  DropdownMenuItem<RoleModel>(
+                    value: role,
+                    child: Text(role.name),
+                  ),
+              ],
+              onChanged: (value) => setLocal(() => selectedRole = value),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        KitSecondaryButton(
+          label: 'انصراف',
+          onPressed: () =>
+              Navigator.of(context, rootNavigator: true).pop(false),
+        ),
+        AdminPrimaryButton(
+          busy: busy,
+          label: 'ذخیره مدیر',
+          onPressed: () async {
+            if (selected == null || selectedRole == null) return;
+            if (selected.nationalId == null ||
+                '${selected.nationalId}'.trim().isEmpty) {
+              _errorHandler.handleError(
+                context,
+                'برای انتساب نقش مدیریتی، ابتدا کد ملی حساب را در اطلاعات کاربر ثبت کنید.',
+              );
+              return;
+            }
+            busy.value = true;
+            final nav = Navigator.of(context, rootNavigator: true);
+            try {
+              final roleGrant = await UserService().addUserRole(
+                selected.nationalId as String,
+                selectedRole!.id,
+                centerId: scope.centerId,
+                regionId: scope.regionId,
+              );
+              if (roleGrant['success'] != true) {
+                _errorHandler.handleError(
+                  context,
+                  '${roleGrant['error'] ?? 'اعطای نقش مدیر ناموفق بود'}',
+                );
+                return;
+              }
+              if (roleGrant['need_selection'] == true) {
+                final scopedGrant = await UserService().saveRoleWithCenter(
+                  mode: 'region',
+                  nationalCode: selected.nationalId as String,
+                  roleId: selectedRole!.id,
+                  userId: selected.id as int,
+                  selectedRegion: region!.id,
+                  centerId: scope.centerId,
+                  regionId: scope.regionId,
+                );
+                if (scopedGrant['success'] != true) {
+                  _errorHandler.handleError(
+                    context,
+                    '${scopedGrant['error'] ?? 'اعطای نقش به مؤسسه ناموفق بود'}',
+                  );
+                  return;
+                }
+              }
+              final response = await _cloudService.setRegionManager(
+                regionId: region!.id,
+                userId: selected.id as int,
+                centerContextId: scope.centerId,
+                regionContextId: scope.regionId,
+              );
+              if (response['success'] == true) {
+                nav.pop(true);
+              } else {
+                _errorHandler.handleError(
+                  context,
+                  'نقش مدیریتی اعطا شد، اما ثبت مدیر ناموفق بود: ${response['error'] ?? 'خطای نامشخص'}',
+                );
+              }
+            } finally {
+              busy.value = false;
+            }
+          },
+        ),
+      ],
+    );
+    if (saved == true && mounted) {
+      ToastService().showSuccess(context, 'مدیر مؤسسه به‌روزرسانی شد');
+      await _loadData();
     }
   }
 
@@ -945,14 +1135,30 @@ class _RegionDetailViewState extends State<RegionDetailView>
                       value: region!.description,
                     ),
                     const SizedBox(height: 10),
-                    _infoRow(
-                      theme: theme,
-                      icon: Icons.person_outline,
-                      label: 'مدیر',
-                      value: (region!.managerName != null &&
-                              region!.managerName!.isNotEmpty)
-                          ? region!.managerName!
-                          : '—',
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _infoRow(
+                            theme: theme,
+                            icon: Icons.person_outline,
+                            label: 'مدیر',
+                            value:
+                                (region!.managerName != null &&
+                                    region!.managerName!.isNotEmpty)
+                                ? region!.managerName!
+                                : '—',
+                          ),
+                        ),
+                        if (widget.hasFullAccess || widget.canEdit)
+                          TextButton.icon(
+                            onPressed: _handleSetRegionManager,
+                            icon: const Icon(
+                              Icons.manage_accounts_outlined,
+                              size: 18,
+                            ),
+                            label: const Text('تغییر'),
+                          ),
+                      ],
                     ),
                     const SizedBox(height: 10),
                     _infoRow(

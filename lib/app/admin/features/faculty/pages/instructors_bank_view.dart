@@ -4,6 +4,9 @@ import 'package:provider/provider.dart';
 
 import 'package:smart_admin_app/app/admin/features/ghadir_shared/ghadir_option_loaders.dart';
 import 'package:smart_admin_app/app/services/services/ghadir_faculty/ghadir_faculty_service.dart';
+import 'package:smart_admin_app/shared/_host/app/services/services/user_service.dart';
+import 'package:smart_admin_app/shared/_host/app/services/services/role_service.dart';
+import 'package:smart_admin_app/shared/_host/app/models/role_model.dart';
 import 'package:smart_admin_app/app/widgets/commerce_admin/admin_option_picker.dart';
 import 'package:smart_admin_app/shared/_host/app/models/commerce/commerce_models.dart';
 import 'package:smart_admin_app/shared/_host/app/providers/center_provider.dart';
@@ -21,6 +24,7 @@ class InstructorsBankView extends StatefulWidget {
 
 class _InstructorsBankViewState extends State<InstructorsBankView> {
   final _service = GhadirFacultyService();
+  final _userService = UserService();
   final _loaders = GhadirOptionLoaders();
   final _searchCtrl = TextEditingController();
   final _specialtyCtrl = TextEditingController();
@@ -111,9 +115,7 @@ class _InstructorsBankViewState extends State<InstructorsBankView> {
                 ),
                 const SizedBox(height: 8),
                 Text('تخصص‌ها: ${fields.isEmpty ? '—' : fields}'),
-                Text(
-                  'امتیاز ارزیابی: ${detail['evaluation_score'] ?? '—'}',
-                ),
+                Text('امتیاز ارزیابی: ${detail['evaluation_score'] ?? '—'}'),
                 const Divider(),
                 const Text('سوابق / مدارک'),
                 if (items.isEmpty) const Text('آیتمی ثبت نشده'),
@@ -201,16 +203,179 @@ class _InstructorsBankViewState extends State<InstructorsBankView> {
       ],
     );
     if (ok == true && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('مدرس به دوره متصل شد')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('مدرس به دوره متصل شد')));
     }
+  }
+
+  Future<void> _registerInstructor() async {
+    final s = _scope;
+    if (s.centerId <= 0 && s.regionId <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('ابتدا دامنهٔ مؤسسه یا واحد را انتخاب کنید.'),
+        ),
+      );
+      return;
+    }
+    final rolesResult = await RoleService().getRoles(
+      page: 1,
+      centerId: s.centerId,
+      regionId: s.regionId,
+    );
+    if (!mounted) return;
+    if (rolesResult['success'] != true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '${rolesResult['error'] ?? 'دریافت نقش‌های دامنه ناموفق بود'}',
+          ),
+        ),
+      );
+      return;
+    }
+    final instructorRoles = (rolesResult['results'] as List? ?? const [])
+        .whereType<RoleModel>()
+        .where((role) => role.isActive && role.code == 'instructor')
+        .toList();
+    if (instructorRoles.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'نقش مدرس برای این دامنه آماده نیست. ابتدا نقش instructor را در همین مؤسسه یا واحد ایجاد کنید.',
+          ),
+        ),
+      );
+      return;
+    }
+    final usersResult = await _userService.getUsers(
+      page: 1,
+      pageSize: 100,
+      query: '',
+      centerId: s.centerId,
+      regionId: s.regionId,
+    );
+    if (!mounted) return;
+    if (usersResult['success'] != true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '${usersResult['error'] ?? 'دریافت کاربران ناموفق بود'}',
+          ),
+        ),
+      );
+      return;
+    }
+    final users = (usersResult['results'] as List? ?? const [])
+        .whereType<dynamic>()
+        .where((u) => '${u.nationalId ?? ''}'.trim().isNotEmpty)
+        .where((u) => !_rows.any((r) => r['user_id'] == u.id))
+        .toList();
+    if (users.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'حساب واجد شرایطی برای ثبت در بانک استاد پیدا نشد. حساب را در همین دامنه بسازید و کد ملی آن را تکمیل کنید.',
+          ),
+        ),
+      );
+      return;
+    }
+    dynamic selected;
+    final busy = ValueNotifier<bool>(false);
+    final ok = await showAdminDialog<bool>(
+      context,
+      title: 'ثبت استاد در مؤسسه',
+      subtitle: 'حساب کاربری موجود در دامنه جاری را به بانک استاد متصل کنید.',
+      icon: Icons.school_outlined,
+      width: 560,
+      height: 390,
+      body: StatefulBuilder(
+        builder: (context, setLocal) => DropdownButtonFormField<dynamic>(
+          isExpanded: true,
+          decoration: const InputDecoration(labelText: 'حساب کاربری'),
+          items: [
+            for (final user in users)
+              DropdownMenuItem<dynamic>(
+                value: user,
+                child: Text(
+                  '${user.fullName ?? user.username} · ${user.username}',
+                ),
+              ),
+          ],
+          onChanged: (value) => setLocal(() => selected = value),
+        ),
+      ),
+      actions: [
+        KitSecondaryButton(
+          label: 'انصراف',
+          onPressed: () =>
+              Navigator.of(context, rootNavigator: true).pop(false),
+        ),
+        const SizedBox(width: 10),
+        AdminPrimaryButton(
+          busy: busy,
+          label: 'ثبت استاد',
+          onPressed: () async {
+            if (selected == null) return;
+            final nav = Navigator.of(context, rootNavigator: true);
+            busy.value = true;
+            try {
+              final roleGrant = await _userService.addUserRole(
+                selected.nationalId as String,
+                instructorRoles.first.id,
+                centerId: s.centerId,
+                regionId: s.regionId,
+              );
+              if (roleGrant['success'] != true) {
+                throw StateError(
+                  '${roleGrant['error'] ?? 'اعطای نقش مدرس ناموفق بود'}',
+                );
+              }
+              if (roleGrant['need_selection'] == true) {
+                final mode = roleGrant['mode']?.toString() ?? 'center';
+                final scopedRole = await _userService.saveRoleWithCenter(
+                  mode: mode,
+                  nationalCode: selected.nationalId as String,
+                  roleId: instructorRoles.first.id,
+                  userId: selected.id as int,
+                  selectedRegion: mode == 'region' ? s.regionId : null,
+                  selectedCenter: mode == 'center' && s.centerId > 0
+                      ? s.centerId
+                      : null,
+                  centerId: s.centerId,
+                  regionId: s.regionId,
+                );
+                if (scopedRole['success'] != true) {
+                  throw StateError(
+                    '${scopedRole['error'] ?? 'تخصیص نقش به دامنه ناموفق بود'}',
+                  );
+                }
+              }
+              await _service.createInstructor(
+                userId: selected.id as int,
+                centerId: s.centerId,
+                regionId: s.regionId,
+              );
+              nav.pop(true);
+            } catch (e) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('ثبت استاد ناموفق بود: $e')),
+              );
+            } finally {
+              busy.value = false;
+            }
+          },
+        ),
+      ],
+    );
+    if (ok == true && mounted) await _reload();
   }
 
   @override
   Widget build(BuildContext context) {
-    final approved =
-        _rows.where((r) => '${r['status']}' == 'approved').length;
+    final active = _rows.where((r) => '${r['status']}' == 'active').length;
     return AdminPage(
       loading: _loading,
       error: _error,
@@ -226,14 +391,14 @@ class _InstructorsBankViewState extends State<InstructorsBankView> {
           tone: KpiTone.blue,
         ),
         AdminKpiData(
-          label: 'تأییدشده',
-          value: CommerceFormat.qty(approved),
+          label: 'فعال',
+          value: CommerceFormat.qty(active),
           icon: Icons.verified_outlined,
           tone: KpiTone.green,
         ),
         AdminKpiData(
           label: 'سایر وضعیت‌ها',
-          value: CommerceFormat.qty(_rows.length - approved),
+          value: CommerceFormat.qty(_rows.length - active),
           icon: Icons.pending_outlined,
           tone: KpiTone.orange,
         ),
@@ -275,16 +440,16 @@ class _InstructorsBankViewState extends State<InstructorsBankView> {
               _reload();
             },
           );
+          final add = AdminButton(
+            label: 'ثبت استاد',
+            icon: Icons.person_add_alt_1_rounded,
+            onPressed: _registerInstructor,
+          );
           return AdminFilterBar(
             narrow: narrow,
             children: narrow
-                ? [search, specialty, apply, reset]
-                : [
-                    Expanded(child: search),
-                    specialty,
-                    apply,
-                    reset,
-                  ],
+                ? [search, specialty, apply, reset, add]
+                : [Expanded(child: search), specialty, apply, reset, add],
           );
         },
       ),

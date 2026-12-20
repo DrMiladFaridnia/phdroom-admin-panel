@@ -166,7 +166,7 @@ class _ShellRouteWrapperState extends State<ShellRouteWrapper> {
     }
 
     // متقاضی نقش (RoleModel) ندارد؛ دامنه‌اش از پروفایل خودش می‌آید (منطقهٔ
-    // هاتف). همیشه همگام می‌شود تا اگر قبلاً اشتباهاً روی (-1, 0) «بهار نکو /
+    // هاتف). همیشه همگام می‌شود تا اگر قبلاً اشتباهاً روی (-1, 0) «PhdRoom /
     // مدیریت کل» نشسته باشد، اصلاح شود.
     if ((authProvider.userType == 'customer')) {
       final c = authProvider.customerCenterId;

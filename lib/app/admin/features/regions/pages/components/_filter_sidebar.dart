@@ -53,14 +53,14 @@ class FilterSidebar extends StatelessWidget {
             child: Row(
               children: [
                 Text(
-                  'موسسه‌ها',
+                  'مؤسسه‌های PhdRoom',
                   style: AdminText.ts(17, FontWeight.w800, context.onSurface),
                 ),
                 const Spacer(),
                 if (canAdd)
                   IconButton(
                     onPressed: onAddRegion,
-                    tooltip: 'افزودن موسسه',
+                    tooltip: 'ایجاد مؤسسه',
                     style: IconButton.styleFrom(
                       backgroundColor: context.primary.withValues(alpha: 0.1),
                       foregroundColor: context.primary,
@@ -79,7 +79,7 @@ class FilterSidebar extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.all(20),
               child: Text(
-                'هیچ موسسه‌ای یافت نشد',
+                'مؤسسه‌ای یافت نشد',
                 textAlign: TextAlign.center,
                 style: AdminText.ts(
                   13.5,
@@ -199,7 +199,7 @@ class FilterSidebar extends StatelessWidget {
                       child: FilledButton.icon(
                         onPressed: onAddRegion,
                         icon: const Icon(Icons.add_location_alt_outlined, size: 18),
-                        label: const Text('ایجاد موسسه جدید'),
+                        label: const Text('ایجاد مؤسسه جدید'),
                         style: FilledButton.styleFrom(
                           backgroundColor: context.primary,
                           padding: const EdgeInsets.symmetric(vertical: 12),

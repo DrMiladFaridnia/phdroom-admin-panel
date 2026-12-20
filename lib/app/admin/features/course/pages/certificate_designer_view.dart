@@ -8437,7 +8437,7 @@ class _CertificateBgPainter extends CustomPainter {
     );
     _text(
       canvas,
-      'موسسه جانا گستر',
+      'PhdRoom',
       Offset(cx, ly + 54),
       fs: 21,
       weight: FontWeight.w700,

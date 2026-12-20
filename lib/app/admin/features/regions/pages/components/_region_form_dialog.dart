@@ -20,8 +20,6 @@ import 'package:smart_admin_app/shared/dialogs/dialog_kit/dialog_kit.dart';
 import 'package:smart_admin_app/shared/_host/app/widgets/commerce_admin/admin_dialog_shell.dart';
 import 'package:smart_admin_app/shared/_host/app/widgets/commerce_admin/commerce_admin_shared.dart';
 import 'package:smart_admin_app/shared/_host/app/widgets/jalali_date_picker/jalali_date_time_picker_dialog.dart';
-import 'package:smart_admin_app/app/admin/features/regions/pages/components/_org_workflow_field.dart';
-import 'package:smart_admin_app/app/admin/features/regions/pages/components/_org_workflow_setup_dialog.dart';
 import 'package:smart_admin_app/app/admin/features/regions/pages/components/_org_roles_field.dart';
 import 'package:smart_admin_app/app/admin/features/regions/pages/components/_subscription_assign_field.dart';
 
@@ -218,11 +216,6 @@ class _RegionFormState extends State<_RegionForm> {
   bool _isActive = true;
   bool get _isEdit => widget.region != null;
 
-  /// در حالت ایجاد: مرحله‌های گردش‌کار اختصاصی که کاربر در دیالوگ انتخاب کرده.
-  /// null یعنی هنوز نخواسته شده (ارث‌بری از مدیریت کل). بلافاصله پس از
-  /// ذخیرهٔ موسسه، همان دیالوگ با دامنهٔ واقعی باز می‌شود تا نقش هر مرحله
-  /// انتخاب و گردش‌کار ساخته شود.
-  List<OrgWorkflowStepPlan>? _workflowPlan;
   File? _logoFile;
   Uint8List? _logoBytes;
   String? _logoUrl;
@@ -544,6 +537,7 @@ class _RegionFormState extends State<_RegionForm> {
               logoBytes: _logoBytes,
               centerId: centerProvider.centerId,
               regionId: centerProvider.regionId,
+              provisionPhdRoom: true,
             )
             .timeout(const Duration(seconds: 30));
       }
@@ -566,34 +560,9 @@ class _RegionFormState extends State<_RegionForm> {
         }
       }
 
-      // پس از ایجاد موسسه، دیالوگ گردش‌کار اختصاصی باز می‌شود — موسسه باید
-      // شناسه داشته باشد تا نقش‌های همان دامنه خوانده شوند و گردش‌کار به
-      // دامنهٔ خودش (center_id=-1, region_id) نسبت داده شود.
-      String workflowNote = '';
-      if (!_isEdit && _workflowPlan != null && mounted) {
-        final created = result['region'];
-        final newRegionId = created == null ? null : created.id as int?;
-        if (newRegionId != null && newRegionId > 0) {
-          final res = await showOrgWorkflowSetupDialog(
-            context,
-            deferred: false,
-            centerId: -1,
-            regionId: newRegionId,
-            requesterCenterId: centerProvider.centerId,
-            requesterRegionId: centerProvider.regionId,
-            entityLabel: 'موسسه',
-            workflowTitle: 'گردش‌کار ${_nameController.text.trim()}',
-            initialSteps: _workflowPlan,
-          );
-          if (res?.saved == true) {
-            workflowNote = ' و گردش‌کار اختصاصی آن ساخته شد';
-          }
-        }
-      }
-
       if (mounted) {
         ToastService().showSuccessGlobal(
-          '${result['message'] ?? 'موسسه با موفقیت ذخیره شد'}$workflowNote',
+          '${result['message'] ?? 'موسسه با موفقیت ذخیره شد'}',
         );
         widget.onSuccess?.call();
         if (mounted) {
@@ -641,54 +610,6 @@ class _RegionFormState extends State<_RegionForm> {
   // ============================================================
   // 📌 ویجت‌های فرم
   // ============================================================
-
-  /// بخش گردش‌کار موسسه:
-  ///  • ویرایش → نمایش وضعیت و دیالوگ نقش/مرحلهٔ گردش‌کار اختصاصی خودِ موسسه.
-  ///  • ایجاد → دکمهٔ انتخاب مرحله‌ها (بی‌تیک) که پس از ذخیره کامل می‌شود.
-  Widget _buildWorkflowField() {
-    final centerProvider = Provider.of<CenterProvider>(context);
-
-    if (_isEdit && widget.region != null && widget.region.id > 0) {
-      final name = '${widget.region.name ?? ''}'.trim();
-      return OrgWorkflowField(
-        // دامنهٔ مقصد: خودِ موسسه (center_id=-1, region_id=منطقه) — به خودش
-        // ارجاع داده می‌شود، نه به هیچ مرکز زیرمجموعه‌ای.
-        centerId: -1,
-        regionId: widget.region.id,
-        // دامنهٔ نشست: خودِ کاربر (فقط برای بررسی دسترسی)
-        requesterCenterId: centerProvider.centerId,
-        requesterRegionId: centerProvider.regionId,
-        entityLabel: 'موسسه',
-        workflowTitle:
-            'گردش‌کار ${name.isNotEmpty ? name : 'موسسه ${widget.region.id}'}',
-      );
-    }
-
-    return OrgWorkflowCreateField(
-      entityLabel: 'موسسه',
-      plan: _workflowPlan,
-      onPick: () => _pickWorkflowPlan(centerProvider),
-      onClear: () => setState(() => _workflowPlan = null),
-    );
-  }
-
-  /// دیالوگ انتخاب مرحله‌ها در حالت ایجاد (deferred): دامنه هنوز شناسه ندارد،
-  /// پس فقط مرحله‌ها سنجیده می‌شوند و انتخاب نقش به دیالوگِ پس از ذخیره
-  /// می‌ماند (همان‌جا نقش‌های واقعی همین موسسه در dropdown می‌آیند).
-  Future<void> _pickWorkflowPlan(CenterProvider centerProvider) async {
-    final res = await showOrgWorkflowSetupDialog(
-      context,
-      deferred: true,
-      centerId: -1,
-      regionId: 0,
-      requesterCenterId: centerProvider.centerId,
-      requesterRegionId: centerProvider.regionId,
-      entityLabel: 'موسسه',
-      workflowTitle: 'گردش‌کار ${_nameController.text.trim()}',
-      initialSteps: _workflowPlan,
-    );
-    if (res != null && mounted) setState(() => _workflowPlan = res.steps);
-  }
 
   /// بخش نقش‌های موسسه: فهرست نقش‌های همین موسسه + ایجاد/ویرایش آن‌ها با همان
   /// دیالوگ ایجاد نقش. فقط در حالت ویرایش (پیش از ایجاد، موسسه شناسه‌ای ندارد
@@ -1031,7 +952,6 @@ class _RegionFormState extends State<_RegionForm> {
           const SizedBox(height: 16),
           _sw('فعال', _isActive, (v) => setState(() => _isActive = v)),
           const SizedBox(height: 14),
-          _buildWorkflowField(),
           if (_isEdit && widget.region != null && widget.region.id > 0) ...[
             const SizedBox(height: 14),
             _buildRolesField(),

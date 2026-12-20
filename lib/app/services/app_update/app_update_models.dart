@@ -2,7 +2,7 @@
 //
 // قرارداد نسخه روی سرور:
 //   جانا → {serverAssetBase}/version.json
-//   بهارنکو پلاس → {serverAssetBase}/version_admin.json
+//   PhdRoom → {serverAssetBase}/version_admin.json
 
 enum AppUpdateMode {
   /// فقط در پروفایل دیده شود؛ دیالوگ استارت نباشد.

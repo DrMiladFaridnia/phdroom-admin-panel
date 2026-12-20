@@ -75,7 +75,7 @@ class AppUpdateService extends ChangeNotifier {
   String? _error;
   String? get error => _error;
 
-  /// مانیفست جدا از جانا: بهارنکو پلاس → version_admin.json
+  /// مانیفست جدا از جانا: PhdRoom → version_admin.json
   static const manifestFile = String.fromEnvironment(
     'VERSION_MANIFEST',
     defaultValue: 'version_admin.json',

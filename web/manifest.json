@@ -1,13 +1,13 @@
 {
-    "name": "بهارنکو پلاس",
-    "short_name": "بهارنکو پلاس",
+    "name": "PhdRoom",
+    "short_name": "PhdRoom",
     "lang": "fa",
     "dir": "rtl",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FFFFFF",
     "theme_color": "#0175C2",
-    "description": "پنل مدیریتی بهارنکو پلاس",
+    "description": "پنل مدیریت PhdRoom",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

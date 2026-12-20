@@ -156,14 +156,14 @@ class _RegionListViewState extends State<RegionListView> {
       final raw = result['error'];
       final text = raw is String
           ? raw
-          : (raw?.toString() ?? 'خطا در دریافت مناطق');
+          : (raw?.toString() ?? 'خطا در دریافت مؤسسه‌ها');
       final message = status == 403
           ? 'دسترسی این بخش برای نقش شما فعال نیست.'
           : text;
       _errorHandler.handleError(
         context,
         message,
-        fallbackMessage: 'خطا در دریافت مناطق',
+          fallbackMessage: 'خطا در دریافت مؤسسه‌ها',
       );
       setState(() {
         _error = message;
@@ -247,7 +247,7 @@ class _RegionListViewState extends State<RegionListView> {
 
     if (isRegionsMenu) {
       _loadRegions();
-      ToastService().showSuccess(context, 'صفحه مناطق به‌روز شد');
+      ToastService().showSuccess(context, 'فهرست مؤسسه‌ها به‌روز شد');
       return;
     }
 
@@ -534,7 +534,7 @@ class _RegionListViewState extends State<RegionListView> {
                         FilledButton.icon(
                           onPressed: _showAddRegionDialog,
                           icon: const Icon(Icons.add_location_alt_outlined),
-                          label: const Text('ایجاد موسسه جدید'),
+                      label: const Text('ایجاد مؤسسه جدید'),
                         ),
                       ],
                     ],

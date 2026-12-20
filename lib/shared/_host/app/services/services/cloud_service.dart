@@ -149,6 +149,7 @@ class CloudService {
     Uint8List? logoBytes,
     int centerId = -1,
     int regionId = -1,
+    bool provisionPhdRoom = false,
   }) async {
     try {
       final params = _centerParams(centerId, regionId);
@@ -186,7 +187,10 @@ class CloudService {
       final response = await _dio.post(
         'cloud/regions/create/',
         data: formData,
-        queryParameters: params,
+        queryParameters: {
+          ...params,
+          if (provisionPhdRoom) 'provision_phdroom': 'true',
+        },
         options: Options(headers: {'Content-Type': 'multipart/form-data'}),
       );
 
@@ -786,7 +790,7 @@ class CloudService {
     try {
       final List<Map<String, dynamic>> options = [];
 
-      // ✅ دامنهٔ سراسری = موسسه بهار نکو
+      // ✅ دامنهٔ سراسری = موسسه PhdRoom
       options.add({
         'id': -1,
         'region_id': 0,

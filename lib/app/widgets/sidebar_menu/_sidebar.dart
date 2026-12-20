@@ -69,7 +69,7 @@ class _SidebarMenuState extends State<SidebarMenu> {
   }
 
   String _resolveLabel(List<SidebarGroup> menus) {
-    // هنگام لود/خالی بودن منو، برای متقاضی با region واقعی «بهار نکو»
+    // هنگام لود/خالی بودن منو، برای متقاضی با region واقعی «PhdRoom»
     // (دامنهٔ مدیریت کل) را فلش نکن — همان باگ QA دل‌آرام.
     if (menus.isEmpty) {
       final auth = Provider.of<AuthProvider>(context, listen: false);

@@ -9,6 +9,27 @@ class GhadirFacultyService {
 
   final Dio _dio;
 
+  Future<Map<String, dynamic>> createInstructor({
+    required int userId,
+    required int centerId,
+    required int regionId,
+    String status = 'active',
+    List<String> fields = const [],
+    String bio = '',
+  }) async {
+    final res = await _dio.post(
+      '/api/v1/profiles/instructors/',
+      queryParameters: {'center_id': centerId, 'region_id': regionId},
+      data: {
+        'user_id': userId,
+        'status': status,
+        'fields': fields,
+        'bio': bio,
+      },
+    );
+    return apiMapPayload(res.data);
+  }
+
   Future<List<Map<String, dynamic>>> listInstructors({
     required int centerId,
     required int regionId,

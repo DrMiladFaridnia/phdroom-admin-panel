@@ -123,7 +123,7 @@ class _HatefBootGateState extends State<HatefBootGate> {
 
     final locale = WidgetsBinding.instance.platformDispatcher.locale;
     final isFa = locale.languageCode.toLowerCase().startsWith('fa');
-    final brand = isFa ? 'بهارنکو پلاس' : 'Baharnako Plus';
+    final brand = isFa ? 'PhdRoom' : 'PhdRoom';
     final retry = isFa ? 'تلاش مجدد' : 'Retry';
     final offlineMsg = isFa
         ? 'اتصال اینترنت برقرار نیست'

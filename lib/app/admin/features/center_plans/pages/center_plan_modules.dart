@@ -77,7 +77,7 @@ const kCenterPlanModuleGroups = <CenterPlanModuleGroup>[
     iconName: 'ops',
     modules: [
       CenterPlanModule('reporting', 'گزارش‌گیری'),
-      CenterPlanModule('integrations', 'اتصال جانا'),
+      CenterPlanModule('integrations', 'یکپارچه‌سازی‌ها'),
       CenterPlanModule('resource_sharing', 'اشتراک منابع'),
       CenterPlanModule('center_plans', 'پلن مرکز'),
     ],

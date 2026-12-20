@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" height="44.25" viewBox="0 0 1740 500" width="154" role="img" aria-label="PhdRoom">
+        <g transform="translate(-253 -201)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M283 669V360Q283 340 300 329L473 235Q490 225 507 235L675 329Q692 340 692 360V466Q692 486 675 496L507 590Q490 600 473 590L411 555" stroke="#f7faff" stroke-width="42"/>
+          <path d="M369 659V419Q369 408 380 402L480 346Q490 340 500 346L593 399Q603 405 603 416V442L492 503L440 476" stroke="#77bdff" stroke-width="35"/>
+          <circle cx="650" cy="602" r="20" fill="#ffae70"/>
+        </g>
+        <g transform="translate(-253 -239)" fill="#f7faff" fill-rule="evenodd">
+          <path d="M882 524V352H950C1031 352 1031 464 950 464H911V524ZM911 437H949C992 437 992 379 949 379H911Z"/>
+          <path d="M1034 524V352H1063V407C1086 379 1153 385 1153 444V524H1124V451C1124 405 1063 409 1063 451V524Z"/>
+          <path d="M1297 524V352H1268V405C1233 370 1170 397 1170 459S1235 548 1270 513V524ZM1234 500C1189 500 1189 418 1234 418S1279 500 1234 500Z"/>
+          <g fill="#77bdff">
+            <path d="M1362 524V352H1428C1492 352 1502 440 1447 456L1486 524H1465L1428 459H1380V524ZM1380 442H1427C1476 442 1476 369 1427 369H1380Z"/>
+            <path id="letter-o" d="M1565 391C1485 391 1485 527 1565 527S1645 391 1565 391ZM1565 408C1620 408 1620 510 1565 510S1510 408 1565 408Z"/>
+            <use href="#letter-o" x="141"/>
+            <path d="M1794 524V394H1811V407C1824 386 1867 384 1882 410C1908 374 1965 393 1965 437V524H1947V439C1947 395 1890 402 1890 439V524H1872V439C1872 395 1812 402 1812 439V524Z"/>
+          </g>
+        </g>
+        <text x="1716" y="406" text-anchor="start" direction="rtl" font-family="Vazirmatn" font-size="75" font-weight="550" fill="#b6c8ea" textLength="1090" lengthAdjust="spacingAndGlyphs">سامانه آموزش مجازی پدیده فناوران</text>
+      </svg>

@@ -63,10 +63,14 @@ class _P {
   static double? d(dynamic v) =>
       v == null ? null : double.tryParse(v.toString());
   static bool b(dynamic v) => v == true;
-  static Map<String, dynamic> m(dynamic v) =>
-      v is Map<String, dynamic> ? v : const {};
-  static List<Map<String, dynamic>> l(dynamic v) =>
-      (v as List? ?? []).whereType<Map<String, dynamic>>().toList();
+  static Map<String, dynamic> m(dynamic v) => v is Map
+      ? <String, dynamic>{
+          for (final entry in v.entries) entry.key.toString(): entry.value,
+        }
+      : const {};
+  static List<Map<String, dynamic>> l(dynamic v) => v is List
+      ? v.whereType<Map>().map(m).toList()
+      : const [];
   static List<String> ss(dynamic v) =>
       (v as List? ?? []).map((e) => e?.toString() ?? '').toList();
   static DateTime? dt(dynamic v) =>
@@ -245,36 +249,40 @@ class PlanModel {
   int get contentCount =>
       items.where((e) => e.itemType == 'COURSE' || e.itemType == 'TEST').length;
 
-  factory PlanModel.fromJson(Map<String, dynamic> j) => PlanModel(
-    id: _P.i0(j['id']),
-    code: _P.s(j['code']),
-    title: _P.s(j['title']),
-    description: _P.s(j['description']),
-    planType: _P.s(j['plan_type']),
-    audienceType: _P.s(j['audience_type']),
-    durationValue: _P.i0(j['duration_value']),
-    durationUnit: _P.s(j['duration_unit']),
-    price: _P.parseMoney(j['price']),
-    originalPrice: _P.parseMoney(j['original_price']),
-    currency: _P.s(j['currency']),
-    trialDays: _P.i0(j['trial_days']),
-    graceDays: _P.i0(j['grace_days']),
-    renewable: _P.b(j['renewable']),
-    autoRenewAllowed: _P.b(j['auto_renew_allowed']),
-    upgradeAllowed: _P.b(j['upgrade_allowed']),
-    upgradeRank: _P.i0(j['upgrade_rank']),
-    purchaseLimit: _P.i(j['purchase_limit']),
-    centerId: _P.i(j['center_id']),
-    regionId: _P.i(j['region_id']),
-    isPublic: _P.b(j['is_public']),
-    isFeatured: _P.b(j['is_featured']),
-    isActive: _P.b(j['is_active']),
-    isSold: _P.b(j['is_sold']),
-    items: _P.l(j['items']).map(PlanItemModel.fromJson).toList(),
-    activeSubscribers: _P.i0(j['active_subscribers']),
-    totalSubscribers: _P.i0(j['total_subscribers']),
-    recentSubscribers: _P.l(j['recent_subscribers']),
-  );
+  factory PlanModel.fromJson(Map<String, dynamic> json) {
+    // Normalize dynamic map keys before reading nested plan items and subscribers.
+    final j = _P.m(json);
+    return PlanModel(
+      id: _P.i0(j['id']),
+      code: _P.s(j['code']),
+      title: _P.s(j['title']),
+      description: _P.s(j['description']),
+      planType: _P.s(j['plan_type']),
+      audienceType: _P.s(j['audience_type']),
+      durationValue: _P.i0(j['duration_value']),
+      durationUnit: _P.s(j['duration_unit']),
+      price: _P.parseMoney(j['price']),
+      originalPrice: _P.parseMoney(j['original_price']),
+      currency: _P.s(j['currency']),
+      trialDays: _P.i0(j['trial_days']),
+      graceDays: _P.i0(j['grace_days']),
+      renewable: _P.b(j['renewable']),
+      autoRenewAllowed: _P.b(j['auto_renew_allowed']),
+      upgradeAllowed: _P.b(j['upgrade_allowed']),
+      upgradeRank: _P.i0(j['upgrade_rank']),
+      purchaseLimit: _P.i(j['purchase_limit']),
+      centerId: _P.i(j['center_id']),
+      regionId: _P.i(j['region_id']),
+      isPublic: _P.b(j['is_public']),
+      isFeatured: _P.b(j['is_featured']),
+      isActive: _P.b(j['is_active']),
+      isSold: _P.b(j['is_sold']),
+      items: _P.l(j['items']).map(PlanItemModel.fromJson).toList(),
+      activeSubscribers: _P.i0(j['active_subscribers']),
+      totalSubscribers: _P.i0(j['total_subscribers']),
+      recentSubscribers: _P.l(j['recent_subscribers']),
+    );
+  }
 }
 
 class FeatureModel {

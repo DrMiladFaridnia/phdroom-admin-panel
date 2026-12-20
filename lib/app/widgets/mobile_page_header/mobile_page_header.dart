@@ -29,6 +29,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:smart_admin_app/shared/_host/app/core/app_config/app_config.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -266,7 +267,7 @@ class _CenteredBrand extends StatelessWidget {
       children: [
         if (showLogo)
           SmartImage.asset(
-            'assets/app_icons/hatef_header_logo.png',
+            AppConfig.appIcon,
             width: MobilePageHeader._logoWidth,
             height: MobilePageHeader._logoHeight,
             fit: BoxFit.contain,

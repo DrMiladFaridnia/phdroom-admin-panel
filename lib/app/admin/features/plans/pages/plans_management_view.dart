@@ -451,6 +451,39 @@ class _PlansManagementViewState extends State<PlansManagementView> {
     }
   }
 
+  Future<void> _onDelete(_PlanData plan) async {
+    if (plan.locked) return;
+    final result = await showAdminConfirm(
+      context,
+      title: 'حذف پلن',
+      message:
+          'پلن «${plan.title}» برای همیشه حذف می‌شود. فقط پلنی که هیچ اشتراک یا سفارشی ندارد قابل حذف است.',
+      confirmLabel: 'حذف پلن',
+      danger: true,
+      icon: Icons.delete_outline_rounded,
+    );
+    if (!result.confirmed) return;
+
+    final (centerId, regionId) = _scope;
+    try {
+      await _service.deletePlan(
+        plan.id,
+        centerId: centerId,
+        regionId: regionId,
+      );
+      if (!mounted) return;
+      ToastService().showSuccessGlobal('پلن حذف شد');
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      final message = e is CommerceApiException
+          ? CommerceErrorHandler.messageFor(e)
+          : 'حذف پلن انجام نشد';
+      ToastService().showErrorGlobal(message);
+      await _load();
+    }
+  }
+
   void _onMore(_PlanData plan) {
     showAdminDialog<void>(
       context,
@@ -458,7 +491,7 @@ class _PlansManagementViewState extends State<PlansManagementView> {
       subtitle: plan.title,
       icon: Icons.more_horiz_rounded,
       width: 420,
-      height: 330,
+      height: plan.locked ? 330 : 390,
       body: Builder(
         builder: (inner) => Material(
           type: MaterialType.transparency,
@@ -496,6 +529,22 @@ class _PlansManagementViewState extends State<PlansManagementView> {
                   _onDeactivate(plan);
                 },
               ),
+              if (!plan.locked)
+                ListTile(
+                  leading: Icon(
+                    Icons.delete_outline_rounded,
+                    size: 20,
+                    color: inner.error,
+                  ),
+                  title: Text(
+                    'حذف پلن استفاده‌نشده',
+                    style: TextStyle(color: inner.error),
+                  ),
+                  onTap: () {
+                    Navigator.of(inner).pop();
+                    _onDelete(plan);
+                  },
+                ),
             ],
           ),
         ),

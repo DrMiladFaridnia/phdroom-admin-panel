@@ -1,12 +1,12 @@
 abstract class AppConfig {
-  static const appName = 'بهارنکو پلاس';
-  static const appIcon = 'assets/app_icons/bahar_neko_plus_launcher.png';
-  static const organizationName = 'پدیده فناوران هوش و داده';
+  static const appName = 'PhdRoom';
+  static const appIcon = 'assets/app_icons/phdroom_mark.png';
+  static const organizationName = 'PhdRoom';
 
-  /// هویت دامنهٔ سراسری (center=-1, region=0): نام و لوگوی «موسسه بهار نکو».
-  static const globalInstituteName = 'موسسه بهار نکو';
-  static const globalInstituteLogo = 'assets/app_icons/bahar_neko.jpg';
-  static const globalInstituteMark = 'assets/app_icons/bahar_neko_mark.jpg';
+  /// هویت دامنهٔ سراسری سازمان PhdRoom (center=-1, region=0).
+  static const globalInstituteName = 'PhdRoom';
+  static const globalInstituteLogo = 'assets/app_icons/phdroom_logo.png';
+  static const globalInstituteMark = 'assets/app_icons/phdroom_mark.png';
 
   /// کد لایسنس تمپلیت قدیمی — فقط با --dart-define تزریق شود؛ در باینری پیش‌فرض خالی است.
   static const purchaseCode = String.fromEnvironment(

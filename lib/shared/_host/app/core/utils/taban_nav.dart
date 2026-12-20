@@ -1,5 +1,5 @@
 // Taban (center_id=46) consolidated sidebar — nested IA matching Bahar Neko.
-// Hatef / دل‌آرام (43) and بهار نکو (region=0) must never use this filter.
+// Hatef / دل‌آرام (43) and PhdRoom (region=0) must never use this filter.
 
 import 'package:smart_admin_app/shared/_host/app/models/sidebar_menu_model.dart';
 import 'package:smart_admin_app/shared/authentication/pages/staff_login_routing.dart'
@@ -117,7 +117,7 @@ const List<_TabanEntry> _kTabanNav = <_TabanEntry>[
   ),
 ];
 
-/// Titles that must never appear outside Taban (leakage into بهار نکو / دل‌آرام).
+/// Titles that must never appear outside Taban (leakage into PhdRoom / دل‌آرام).
 const Set<String> kTabanDedicatedTitles = <String>{
   'داشبورد و گزارش‌ها',
   'تقویم، منابع و کارگاه‌ها',

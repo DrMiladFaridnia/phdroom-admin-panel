@@ -282,7 +282,7 @@ class _BrandLine extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           const Text(
-            'HATEF · ADMIN CONSOLE',
+            'PhdRoom · ADMIN CONSOLE',
             style: TextStyle(
               fontFamily: 'Vazirmatn',
               fontSize: 12.5,

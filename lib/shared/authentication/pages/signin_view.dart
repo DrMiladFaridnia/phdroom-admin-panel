@@ -79,7 +79,7 @@ class _SigninViewState extends State<SigninView> {
           key: const ValueKey('fallbackCard'),
           initialPhone: _fallbackPhone,
           onBackToOtp: _showOtp,
-          // بهارنکو پلاس: بدون ثبت‌نام؛ فقط ورود کارمندان
+          // PhdRoom: بدون ثبت‌نام؛ فقط ورود کارمندان
           onSignupRequested:
               widget.variant == LoginShellVariant.hatef ? _showSignup : null,
           shellVariant: widget.variant,

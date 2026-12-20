@@ -810,7 +810,7 @@ class _GameSpecsFormState extends State<_GameSpecsForm> {
                         icon: Icons.tag_rounded,
                         required: true,
                         ltr: true,
-                        hint: 'hatef-slot-spring',
+                        hint: 'spring-slot',
                       ),
                       KitTextField(
                         controller: _desc,

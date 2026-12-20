@@ -31,10 +31,10 @@ class LoginSizes {
 /// مسیرهای اَسِت لاگین — لوگو/مارک از باندل محلی؛ بقیه در صورت نیاز از سرور.
 class LoginAssets {
   /// لوگو کامل شفاف — از app_icons (باندل محلی، نه JPEG سفید سرور).
-  static const brandLogo = 'assets/app_icons/hatef_brand_logo.png';
-  static const logoMark = 'assets/app_icons/hatef_brand_logo.png';
+  static const brandLogo = 'assets/app_icons/phdroom_logo.png';
+  static const logoMark = 'assets/app_icons/phdroom_mark.png';
   /// مارک مرکزی صفحه‌سنج دسکتاپ (از HTML لاگین).
-  static const hubMark = 'assets/app_icons/hatef_login_hub_mark.png';
+  static const hubMark = 'assets/app_icons/phdroom_mark.png';
   static const desktopScene =
       'assets/images/login/hatef_login_desktop_scene.jpg';
   static const mobileLeaves =

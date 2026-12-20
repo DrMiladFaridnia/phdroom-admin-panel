@@ -61,7 +61,13 @@ class SubscriptionAdminService extends CommerceBaseService {
         '$_plans$id/',
         queryParameters: {'center_id': ?centerId, 'region_id': ?regionId},
       );
-      return PlanModel.fromJson(unwrap(r) as Map<String, dynamic>);
+      final raw = unwrap(r);
+      if (raw is! Map) {
+        throw FormatException('پاسخ جزئیات پلن ساختار معتبری ندارد.');
+      }
+      return PlanModel.fromJson({
+        for (final entry in raw.entries) entry.key.toString(): entry.value,
+      });
     } catch (e) {
       fail(e);
     }
@@ -95,6 +101,17 @@ class SubscriptionAdminService extends CommerceBaseService {
         data: _withScope(payload, centerId, regionId),
       );
       return PlanModel.fromJson(unwrap(r) as Map<String, dynamic>);
+    } catch (e) {
+      fail(e);
+    }
+  }
+
+  Future<void> deletePlan(int id, {int? centerId, int? regionId}) async {
+    try {
+      await dio.delete(
+        '$_plans$id/',
+        queryParameters: {'center_id': ?centerId, 'region_id': ?regionId},
+      );
     } catch (e) {
       fail(e);
     }

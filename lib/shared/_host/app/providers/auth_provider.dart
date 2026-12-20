@@ -50,7 +50,7 @@ class AuthProvider extends ChangeNotifier {
   bool _forceScopeResolve = false;
 
   // ✅ centerId و regionId فعلی (نشست پنل). پیش‌فرض -1/-1 است تا اشتباهاً
-  // روی سنبلهٔ «مدیریت کل / بهار نکو» (region=0) ننشیند.
+  // روی سنبلهٔ «مدیریت کل / PhdRoom» (region=0) ننشیند.
   int _currentCenterId = -1;
   int _currentRegionId = -1;
 
@@ -115,7 +115,7 @@ class AuthProvider extends ChangeNotifier {
     if (centerId != null) {
       _customerCenterId = int.tryParse(centerId.toString()) ?? -1;
       // روی استور می‌نشیند تا رفرشِ صفحه (وب) دامنه را از دست ندهد؛ وگرنه
-      // شل کاربر را در (-1, 0) یعنی «مدیریت کل / بهار نکو» می‌نشاند.
+      // شل کاربر را در (-1, 0) یعنی «مدیریت کل / PhdRoom» می‌نشاند.
       _storage.write('customer_center_id', '$_customerCenterId');
     }
     if (regionId != null) {
@@ -123,7 +123,7 @@ class AuthProvider extends ChangeNotifier {
       _storage.write('customer_region_id', '$_customerRegionId');
     }
     // نشست پنل هم همان دامنهٔ پروفایل متقاضی را بگیرد تا main.dart با
-    // currentRegionId=0 اشتباهاً بهار نکو را بار نکند.
+    // currentRegionId=0 اشتباهاً PhdRoom را بار نکند.
     if (_customerRegionId > 0 || _customerCenterId > 0) {
       _currentCenterId = _customerCenterId;
       _currentRegionId = _customerRegionId;
@@ -256,7 +256,7 @@ class AuthProvider extends ChangeNotifier {
         _customerRegionId =
             int.tryParse(await _storage.read('customer_region_id') ?? '') ?? -1;
         // اگر کلیدهای دامنه در استور نبود، از خود user_data بردار
-        // (جلوگیری از نشستن روی region=0 / بهار نکو بعد از رفرش وب).
+        // (جلوگیری از نشستن روی region=0 / PhdRoom بعد از رفرش وب).
         if ((_customerRegionId <= 0) && storedUser != null) {
           _applyCustomerContext(storedUser);
         }
