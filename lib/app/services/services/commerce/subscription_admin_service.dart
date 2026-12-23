@@ -10,6 +10,26 @@ import 'package:smart_admin_app/shared/_host/app/core/utils/response_helper.dart
 import 'package:smart_admin_app/shared/_host/app/services/services/commerce/commerce_base_service.dart';
 import 'package:smart_admin_app/shared/_host/app/services/services/commerce/customer_subscription_service.dart';
 
+/// Dio's ResponseInterceptor already unwraps {success, data}. A single plan
+/// is itself a map with an 'items' field, not a paginated list envelope.
+/// Preserve the entity before applying any generic list unwrapping.
+PlanModel decodeAdminPlanResponse(Object? body) {
+  Object? raw = body;
+  if (raw is Map && raw.containsKey('data') && !raw.containsKey('id')) {
+    raw = raw['data'];
+  }
+  if (raw is! Map || !raw.containsKey('id') || !raw.containsKey('code')) {
+    throw const FormatException('پاسخ پلن ساختار معتبری ندارد.');
+  }
+  final plan = PlanModel.fromJson({
+    for (final entry in raw.entries) entry.key.toString(): entry.value,
+  });
+  if (plan.id <= 0 || plan.code.isEmpty) {
+    throw const FormatException('پاسخ پلن شناسه یا کد معتبری ندارد.');
+  }
+  return plan;
+}
+
 class SubscriptionAdminService extends CommerceBaseService {
   static const _plans = 'api/v1/subscriptions/admin/plans/';
   static const _features = 'api/v1/subscriptions/admin/features/';
@@ -61,13 +81,7 @@ class SubscriptionAdminService extends CommerceBaseService {
         '$_plans$id/',
         queryParameters: {'center_id': ?centerId, 'region_id': ?regionId},
       );
-      final raw = unwrap(r);
-      if (raw is! Map) {
-        throw FormatException('پاسخ جزئیات پلن ساختار معتبری ندارد.');
-      }
-      return PlanModel.fromJson({
-        for (final entry in raw.entries) entry.key.toString(): entry.value,
-      });
+      return decodeAdminPlanResponse(r.data);
     } catch (e) {
       fail(e);
     }
@@ -83,7 +97,7 @@ class SubscriptionAdminService extends CommerceBaseService {
         _plans,
         data: _withScope(payload, centerId, regionId),
       );
-      return PlanModel.fromJson(unwrap(r) as Map<String, dynamic>);
+      return decodeAdminPlanResponse(r.data);
     } catch (e) {
       fail(e);
     }
@@ -100,7 +114,7 @@ class SubscriptionAdminService extends CommerceBaseService {
         '$_plans$id/',
         data: _withScope(payload, centerId, regionId),
       );
-      return PlanModel.fromJson(unwrap(r) as Map<String, dynamic>);
+      return decodeAdminPlanResponse(r.data);
     } catch (e) {
       fail(e);
     }

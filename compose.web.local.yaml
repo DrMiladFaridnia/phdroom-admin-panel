@@ -7,6 +7,7 @@ services:
         API_BASE_URL: ${API_BASE_URL:-http://127.0.0.1:18105}
         SERVER_ASSET_BASE: ${SERVER_ASSET_BASE:-http://127.0.0.1:18105/media/app_assets}
         PUBLIC_SITE_BASE: ${PUBLIC_SITE_BASE:-}
+        PHDROOM_INSTITUTE_PEOPLE: ${PHDROOM_INSTITUTE_PEOPLE:-false}
         PUB_HOSTED_URL: ${PUB_HOSTED_URL:-https://pub.myket.ir}
     ports:
       - "127.0.0.1:18106:80"

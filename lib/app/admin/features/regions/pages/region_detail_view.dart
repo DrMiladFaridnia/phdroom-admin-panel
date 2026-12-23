@@ -1,6 +1,9 @@
 // lib/app/pages/regions/region_detail_view.dart
 
 import 'package:flutter/material.dart';
+import 'package:smart_admin_app/app/services/services/phdroom_institute_manager_service.dart';
+import 'package:smart_admin_app/app/admin/features/regions/pages/components/phdroom_manager_assignment_dialog.dart';
+import 'package:smart_admin_app/shared/_host/app/providers/auth_provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:responsive_grid/responsive_grid.dart';
@@ -446,6 +449,18 @@ class _RegionDetailViewState extends State<RegionDetailView>
 
   Future<void> _handleSetRegionManager() async {
     if (_isDisposed || !mounted || region == null) return;
+    if (phdRoomInstitutePeopleEnabled) {
+      if (context.read<AuthProvider>().user?.isSuperuser != true) return;
+      final result = await showPhdRoomManagerAssignmentDialog(
+        context, instituteId: region!.id, instituteName: region!.name,
+        currentManagerId: region!.managerId,
+      );
+      if (result == true && mounted && !_isDisposed) {
+        ToastService().showSuccess(context, 'مدیر مؤسسه به‌روزرسانی شد');
+        await _loadData();
+      }
+      return;
+    }
     final scope = Provider.of<CenterProvider>(context, listen: false);
     final result = await UserService().getUsers(
       page: 1,
@@ -1149,7 +1164,9 @@ class _RegionDetailViewState extends State<RegionDetailView>
                                 : '—',
                           ),
                         ),
-                        if (widget.hasFullAccess || widget.canEdit)
+                        if (phdRoomInstitutePeopleEnabled
+                            ? context.watch<AuthProvider>().user?.isSuperuser == true
+                            : widget.hasFullAccess || widget.canEdit)
                           TextButton.icon(
                             onPressed: _handleSetRegionManager,
                             icon: const Icon(

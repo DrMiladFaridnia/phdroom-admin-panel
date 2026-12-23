@@ -688,7 +688,16 @@ class _CreatePlanWizardDialogState extends State<CreatePlanWizardDialog> {
       Navigator.of(context, rootNavigator: true).pop(true);
     } on CommerceApiException catch (e) {
       if (!mounted) return;
-      _toastError(e.message);
+      if (e.code == 'NETWORK_TIMEOUT' || e.code == 'NETWORK_UNREACHABLE' ||
+          e.statusCode == 409 || (e.statusCode ?? 0) >= 500) {
+        _toastError('${e.message} قبل از تلاش دوباره، فهرست پلن‌ها را بررسی کنید.');
+      } else {
+        _toastError(e.message);
+      }
+    } catch (_) {
+      if (!mounted) return;
+      _toastError('نتیجهٔ ثبت پلن مشخص نشد. برای جلوگیری از ثبت تکراری، '
+          'ابتدا فهرست پلن‌ها را بررسی کنید.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
