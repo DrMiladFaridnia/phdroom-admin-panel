@@ -107,6 +107,12 @@ class _ManagerAssignmentFormState extends State<_ManagerAssignmentForm> {
     }
   }
 
+  void _reportFailure(String message) {
+    if (!mounted) return;
+    setState(() { _error = message; });
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(message)));
+  }
+
   Future<void> submit() async {
     if (widget.busy.value || _searching) return;
     if (_newAccount && !(_form.currentState?.validate() ?? false)) return;
@@ -131,9 +137,9 @@ class _ManagerAssignmentFormState extends State<_ManagerAssignmentForm> {
       widget.busy.value = false;
       Navigator.of(context, rootNavigator: true).pop(true);
     } on PhdRoomManagerException catch (e) {
-      if (mounted) setState(() { _error = e.message; });
+      _reportFailure(e.message);
     } catch (_) {
-      if (mounted) setState(() { _error = 'ثبت مدیر انجام نشد. دوباره تلاش کنید.'; });
+      _reportFailure('ثبت مدیر انجام نشد. دوباره تلاش کنید.');
     } finally {
       if (mounted && widget.busy.value) widget.busy.value = false;
     }
