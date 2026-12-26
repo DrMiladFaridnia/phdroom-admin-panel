@@ -20,10 +20,10 @@ void applyWebBrandChrome({required String title, String? faviconUrl}) {
 }
 
 void resetWebBrandChrome() {
-  web.document.title = 'جانا';
+  web.document.title = 'PhD Room';
   final apple = web.document.querySelector('meta[name="apple-mobile-web-app-title"]');
   if (apple != null) {
-    apple.setAttribute('content', 'جانا');
+    apple.setAttribute('content', 'PhD Room');
   }
   _setIconLink(_kDefaultFavicon);
 }
