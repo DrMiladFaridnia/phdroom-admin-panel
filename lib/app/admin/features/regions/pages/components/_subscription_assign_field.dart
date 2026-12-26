@@ -75,6 +75,7 @@ class OrgGrantController extends ChangeNotifier {
 
   List<ParentChoice>? _options;
   bool _menusLoading = false;
+  bool _phdRoomPresetSelected = false;
   String? _menusError;
   String? _menusLoadedFor;
 
@@ -106,7 +107,9 @@ class OrgGrantController extends ChangeNotifier {
     if (_declared == null && _menuIds == null) return 'همهٔ منوها (محدود نشده)';
     final n = menuIds.length;
     if (n == 0) return 'هیچ منویی مجاز نیست';
-    return '${DialogKit.fa(n)} منوی مجاز';
+    return _phdRoomPresetSelected
+        ? 'پیش‌فرض PhDRoom · ${DialogKit.fa(n)} منوی مجاز'
+        : '${DialogKit.fa(n)} منوی مجاز';
   }
 
   /// خواندن هنوز تمام نشده؟ تست و فراخوان می‌توانند همین را await کنند.
@@ -237,9 +240,43 @@ class OrgGrantController extends ChangeNotifier {
 
   void pickMenus(Iterable<int> ids) {
     final next = (ids.toSet().toList())..sort();
-    if (_menuIds != null && _menuIds!.join(',') == next.join(',')) return;
+    final wasPreset = _phdRoomPresetSelected;
+    _phdRoomPresetSelected = false;
+    if (_menuIds != null && _menuIds!.join(',') == next.join(',')) {
+      if (wasPreset) notifyListeners();
+      return;
+    }
     _menuIds = next;
     notifyListeners();
+  }
+
+  /// Explicit selection only. The normal manual picker can override it.
+  Future<void> applyPhdRoomDefaults() async {
+    if (_menusLoading) return;
+    _menusLoading = true;
+    _menusError = null;
+    notifyListeners();
+    try {
+      final preset = await _service.phdRoomDefaults(
+        centerId: _centerId,
+        regionId: _regionId,
+      );
+      final raw = preset['menu_ids'];
+      if (raw is! List || raw.isEmpty ||
+          raw.any((v) => v is! num || v <= 0)) {
+        throw const FormatException('پیش‌فرض منوها آماده نیست');
+      }
+      final selected = raw.map((v) => (v as num).toInt()).toSet().toList()..sort();
+      _menuIds = selected;
+      _phdRoomPresetSelected = true;
+      // Refresh menu choices before any subsequent manual adjustment.
+      _options = null;
+    } catch (e) {
+      _menusError = describeError(e);
+    } finally {
+      _menusLoading = false;
+      notifyListeners();
+    }
   }
 
   /// `owner` همان مدلِ مرکز/منطقه است (از پاسخ سرور یا رکورد ویرایش).
@@ -517,6 +554,27 @@ class _SubscriptionAssignFieldState extends State<SubscriptionAssignField> {
             ),
           ],
         ),
+        if (widget.audienceType == 'REGION') ...[
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: OutlinedButton.icon(
+              key: const ValueKey('phdroom-institute-defaults'),
+              onPressed: controller.menusLoading
+                  ? null
+                  : controller.applyPhdRoomDefaults,
+              icon: const Icon(Icons.auto_awesome_outlined, size: 18),
+              label: const Text('پیش‌فرض PhDRoom'),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'منوهای آموزش و مدیر مؤسسه خودکار انتخاب می‌شوند؛ می‌توانید بعداً آنها را ویرایش کنید.',
+            style: TextStyle(
+              fontFamily: 'Vazirmatn', fontSize: 12, color: p.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 6),
+        ],
         InkWell(
           onTap: controller.menusLoading ? null : _pickMenus,
           borderRadius: BorderRadius.circular(12),

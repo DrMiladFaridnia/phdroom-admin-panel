@@ -128,6 +128,8 @@ class _CreatePlanWizardDialogState extends State<CreatePlanWizardDialog> {
   int _currentStep = 0;
   int _planTypeIndex = 0;
   bool _busy = false;
+  bool _phdRoomPresetLoading = false;
+  bool _phdRoomPresetApplied = false;
 
   _WizardStep get _step => _steps[_currentStep];
   bool get _isLastStep => _currentStep == _steps.length - 1;
@@ -298,6 +300,84 @@ class _CreatePlanWizardDialogState extends State<CreatePlanWizardDialog> {
     await _loadPlans();
   }
 
+  /// Apply only the explicit server-provided educational preset.
+  /// Numeric limits, pricing and duration are left entirely to the owner.
+  Future<void> _applyPhdRoomPreset() async {
+    if (_busy || _phdRoomPresetLoading ||
+        !_visibleAudienceIndices(context).contains(2)) return;
+    setState(() {
+      _phdRoomPresetLoading = true;
+      _inlineError = '';
+    });
+    try {
+      final (centerId, regionId) = _scope;
+      final service = SubscriptionAdminService();
+      final results = await Future.wait<Map<String, dynamic>>([
+        service.phdRoomDefaults(centerId: centerId, regionId: regionId),
+        service.planCatalog(
+          audienceType: _kAudienceRegion,
+          centerId: centerId,
+          regionId: regionId,
+        ),
+      ]);
+      if (!mounted) return;
+      final preset = results[0];
+      final catalog = results[1];
+      final rawModules = preset['module_codes'];
+      final rawFeatures = preset['feature_keys'];
+      if (preset['audience_type'] != _kAudienceRegion ||
+          preset['plan_type'] != 'SUBSCRIPTION' ||
+          rawModules is! List || rawModules.isEmpty ||
+          rawFeatures is! List || rawFeatures.isEmpty) {
+        throw const FormatException('Invalid PhdRoom preset');
+      }
+      final moduleCodes = rawModules.whereType<String>().toSet();
+      final featureKeys = rawFeatures.whereType<String>().toSet();
+      final modules = _rows(catalog['modules'])
+          .map(_ModuleOption.fromJson).where((m) => m.isSellable).toList();
+      final features = _rows(catalog['features']).map(FeatureModel.fromJson).toList();
+      final availableModules = modules.where((m) => m.isEnabled)
+          .map((m) => m.codeName).toSet();
+      final availableFeatures = features.where((f) =>
+          f.selectable && f.isActive &&
+          const {'REGION', 'CENTER', 'CUSTOMER'}.contains(f.scopeType))
+          .map((f) => f.fullKey).toSet();
+      if (moduleCodes.length != rawModules.length ||
+          featureKeys.length != rawFeatures.length ||
+          !availableModules.containsAll(moduleCodes) ||
+          !availableFeatures.containsAll(featureKeys)) {
+        throw const FormatException('Required catalogue choices unavailable');
+      }
+      setState(() {
+        _audienceIndex = _audienceCodes.indexOf(_kAudienceRegion);
+        _planTypeIndex = 0;
+        _basePlanCodes.clear();
+        _modules = modules;
+        _features = features;
+        _syncSteps();
+        _pruneOutOfScopePicks();
+        for (final m in modules) {
+          if (moduleCodes.contains(m.codeName)) _modulePicked[m.codeName] = true;
+        }
+        for (final f in features) {
+          if (!featureKeys.contains(f.fullKey)) continue;
+          if (_featurePicked[f.id] != true) {
+            // No guessed unlimited grant or quantity.
+            _featureUnlimited[f.id] = false;
+          }
+          _featurePicked[f.id] = true;
+        }
+        _phdRoomPresetApplied = true;
+      });
+    } catch (_) {
+      if (mounted) _toastError(
+        'پیش‌فرض PhDRoom کامل خوانده نشد؛ دوباره تلاش کنید.',
+      );
+    } finally {
+      if (mounted) setState(() => _phdRoomPresetLoading = false);
+    }
+  }
+
   /// فهرست خامِ یک بخش کاتالوگ؛ نبودش خطا نیست (مرحلهٔ دیگر نباید خالی بماند).
   static List<Map<String, dynamic>> _rows(Object? value) => value is List
       ? value.whereType<Map<String, dynamic>>().toList()
@@ -372,6 +452,7 @@ class _CreatePlanWizardDialogState extends State<CreatePlanWizardDialog> {
   void _close() => Navigator.of(context, rootNavigator: true).pop(false);
 
   void _nextStep() {
+    if (_phdRoomPresetLoading) return;
     final error = _validate(_step);
     if (error != null) {
       _toastError(error);
@@ -759,6 +840,35 @@ class _CreatePlanWizardDialogState extends State<CreatePlanWizardDialog> {
             _buildStepper(context),
             const SizedBox(height: DialogKit.gap),
           ],
+          if ((_step.key == 'basics' || _step.key == 'audience') &&
+              _visibleAudienceIndices(context).contains(2)) ...[
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 10,
+              runSpacing: 4,
+              children: [
+                OutlinedButton.icon(
+                  key: const ValueKey('phdroom-plan-defaults'),
+                  onPressed: _busy || _phdRoomPresetLoading
+                      ? null : _applyPhdRoomPreset,
+                  icon: const Icon(Icons.auto_awesome_outlined, size: 18),
+                  label: Text(_phdRoomPresetLoading
+                      ? 'در حال خواندن پیش‌فرض…'
+                      : 'پیش‌فرض PhDRoom'),
+                ),
+                Text(
+                  _phdRoomPresetApplied
+                      ? 'پیش‌فرض افزوده شد؛ انتخاب‌ها قابل ویرایش‌اند.'
+                      : 'مخاطب مؤسسه و امکانات آموزشی؛ مبلغ، مدت و سقف‌ها با شماست.',
+                  style: TextStyle(
+                    fontFamily: DialogKit.font, fontSize: 12,
+                    color: context.palette.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+          ],
           Expanded(child: _buildFormCard(context)),
         ],
       ),
@@ -773,7 +883,7 @@ class _CreatePlanWizardDialogState extends State<CreatePlanWizardDialog> {
             radius: 7,
             fontSize: 14.5,
             loading: _busy,
-            onPressed: _busy ? null : _nextStep,
+            onPressed: _busy || _phdRoomPresetLoading ? null : _nextStep,
           ),
           if (_currentStep > 0) ...[
             const SizedBox(width: 10),

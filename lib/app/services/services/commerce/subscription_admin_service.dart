@@ -236,6 +236,23 @@ class SubscriptionAdminService extends CommerceBaseService {
     }
   }
 
+  /// Server-authoritative dedicated PhdRoom defaults, shared by both forms.
+  /// Contains only catalogue references, never invented prices or quantities.
+  Future<Map<String, dynamic>> phdRoomDefaults({
+    int? centerId,
+    int? regionId,
+  }) async {
+    try {
+      final r = await dio.get(
+        'api/v1/subscriptions/admin/phdroom-defaults/',
+        queryParameters: {'center_id': ?centerId, 'region_id': ?regionId},
+      );
+      return Map<String, dynamic>.from(unwrap(r) as Map);
+    } catch (e) {
+      fail(e);
+    }
+  }
+
   // ---------------- Subscriptions ----------------
   /// `planId` فقط اشتراک‌های همان پلن را نگه می‌دارد — دیالوگ
   /// «خریداران این پلن» در صفحهٔ مدیریت پلن‌ها با همین فراخوانی می‌کند.

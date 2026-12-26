@@ -488,6 +488,19 @@ class _RegionFormState extends State<_RegionForm> {
       return;
     }
 
+    if (_grantController.menusLoading) {
+      ToastService().showErrorGlobal('خواندن پیش‌فرض منوها هنوز کامل نشده است.');
+      return;
+    }
+    if (_grantController.menusTouched &&
+        _grantController.displayPlanId == null &&
+        Provider.of<CenterProvider>(context, listen: false).isGlobalScope) {
+      ToastService().showErrorGlobal(
+        'برای ثبت منوهای مجاز مؤسسه ابتدا پلن اشتراک را انتخاب کنید.',
+      );
+      return;
+    }
+
     if (!_hasLogo() && !_isEdit) {
       setState(() => _logoErrorVisible = true);
       ToastService().showErrorGlobal('لطفاً لوگو را انتخاب کنید');
