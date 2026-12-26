@@ -56,9 +56,12 @@ jobs:
           before=$(sha256sum pubspec.lock)
           flutter pub get --enforce-lockfile
           test "$(sha256sum pubspec.lock)" = "$before"
-          flutter build web --release --no-pub --no-wasm-dry-run --dart-define=API_BASE_URL=https://api.phdroom.local --dart-define=SERVER_ASSET_BASE=https://api.phdroom.local/media/app_assets --dart-define=PUBLIC_SITE_BASE=https://phdroom.local --dart-define=PHDROOM_INSTITUTE_PEOPLE=true
+          flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run --dart-define=API_BASE_URL=https://api.phdroom.local --dart-define=SERVER_ASSET_BASE=https://api.phdroom.local/media/app_assets --dart-define=PUBLIC_SITE_BASE=https://phdroom.local --dart-define=PHDROOM_INSTITUTE_PEOPLE=true
           test -s build/web/index.html
           test -s build/web/main.dart.js
+          test -s build/web/canvaskit/canvaskit.wasm
+          test -s build/web/assets/FontManifest.json
+          grep -Eq '"useLocalCanvasKit"[[:space:]]*:[[:space:]]*true' build/web/flutter_bootstrap.js
           out=/tmp/phdroom-ci-web-output
           test ! -e "$out"
           mkdir -m 700 "$out"
