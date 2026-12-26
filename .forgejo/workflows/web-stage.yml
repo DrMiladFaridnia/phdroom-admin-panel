@@ -31,6 +31,9 @@ jobs:
           test -w "$work"
           mkdir "$work/repo" "$work/src"
           printf '%s\n' "$CI_CA" > "$work/ca.pem"
+          test ! -e /tmp/phdroom-ci-forgejo-ca.pem
+          cp "$work/ca.pem" /tmp/phdroom-ci-forgejo-ca.pem
+          chmod 644 /tmp/phdroom-ci-forgejo-ca.pem
           auth=$(printf 'x-access-token:%s' "$FORGEJO_TOKEN" | base64 -w0)
           echo "::add-mask::$auth"
           git -C "$work/repo" init -q
@@ -68,6 +71,8 @@ jobs:
           du -h web.tar.gz
           echo 'STAGE WEB ONLY: artifact will be retained privately; no deploy'
       - name: Retain private stage web artifact
+        env:
+          NODE_EXTRA_CA_CERTS: /tmp/phdroom-ci-forgejo-ca.pem
         uses: https://github.com/actions/upload-artifact@c6a366c94c3e0affe28c06c8df20a878f24da3cf
         with:
           name: stage-web-${{ forgejo.sha }}
