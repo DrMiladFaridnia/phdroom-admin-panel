@@ -44,6 +44,10 @@ jobs:
           git -C "$work/repo" archive "$FORGEJO_SHA" | tar -xf - -C "$work/src"
           cd "$work/src"
           test -w .
+          test "$(id -u)" = 0
+          test -d /home/flutter/sdks/flutter/.git
+          git config --system --add safe.directory /home/flutter/sdks/flutter
+          git -C /home/flutter/sdks/flutter rev-parse --is-inside-work-tree >/dev/null
           version=$(flutter --version)
           printf '%s\n' "$version" | grep -Eq '^Flutter 3\.47\.9([[:space:]]|$)'
           test "$(node --version)" = v24.24.0
@@ -65,7 +69,6 @@ jobs:
           tar -C "$work/package" -czf "$work/release.tar.gz" manifest.txt web.tar.gz default.conf
           test "$(id -u)" = 0
           export DEBIAN_FRONTEND=noninteractive
-          git config --global --add safe.directory /home/flutter/sdks/flutter
           sed -i 's|https://deb.debian.org|https://mirror.arvancloud.ir|g' /etc/apt/sources.list.d/debian.sources
           apt-get update -qq
           apt-get install -y -qq --no-install-recommends python3-paramiko
