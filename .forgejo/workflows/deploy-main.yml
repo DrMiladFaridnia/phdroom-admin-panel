@@ -65,7 +65,7 @@ jobs:
           tar -C "$work/package" -czf "$work/release.tar.gz" manifest.txt web.tar.gz default.conf
           test "$(id -u)" = 0
           export DEBIAN_FRONTEND=noninteractive
-          git config --global --add safe.directory /home/flutter/sdks/flutter
+          git config --system --add safe.directory *
           sed -i 's|https://deb.debian.org|https://mirror.arvancloud.ir|g' /etc/apt/sources.list.d/debian.sources
           apt-get update -qq
           apt-get install -y -qq --no-install-recommends python3-paramiko
