@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:smart_admin_app/shared/_host/app/services/api_client.dart';
 
@@ -36,7 +37,9 @@ class PhdRoomInstituteManagerService {
       final result = await _dio.post(
         'api/accounts/phdroom-institutes/$instituteId/manager/',
         data: body,
-      );
+        options: Options(sendTimeout: const Duration(seconds: 15),
+            receiveTimeout: const Duration(seconds: 20)),
+      ).timeout(const Duration(seconds: 30));
       final raw = result.data;
       if (result.statusCode != 200 || raw is! Map) {
         throw const PhdRoomManagerException('تأیید انتساب از سرور دریافت نشد.');
@@ -48,7 +51,14 @@ class PhdRoomInstituteManagerService {
         throw const PhdRoomManagerException('تأیید انتساب با درخواست مطابقت ندارد.');
       }
       return managerId;
+    } on TimeoutException {
+      throw const PhdRoomManagerException('پاسخ سرور به‌موقع نرسید. ثبت مجدد همین مشخصات، حساب تکراری ایجاد نمی‌کند.');
     } on DioException catch (error) {
+      if (error.type == DioExceptionType.connectionTimeout ||
+          error.type == DioExceptionType.sendTimeout ||
+          error.type == DioExceptionType.receiveTimeout) {
+        throw const PhdRoomManagerException('ارتباط با سرور کامل نشد. ثبت مجدد همین مشخصات، حساب تکراری ایجاد نمی‌کند.');
+      }
       final status = error.response?.statusCode;
       throw PhdRoomManagerException(switch (status) {
         400 || 422 => 'اطلاعات یا شرایط حساب معتبر نیست؛ مشخصات را بررسی کنید.',

@@ -1,0 +1,84 @@
+name: PhDRoom owner admin stage web artifact
+on:
+  push:
+    branches:
+      - stage
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: phdroom-ci
+    timeout-minutes: 60
+    container:
+      image: '127.0.0.1:5000/phdroom/flutter-web@sha256:016a917d23975c383328a2c4f1c605cba3d91cc37ae1215e9ce6ab3add9ac80f'
+    steps:
+      - name: Compile verified source for stage and retain output
+        env:
+          CI_CA: ${{ vars.CI_FORGEJO_CA_PEM }}
+        run: |
+          set -eu
+          test -n "$CI_CA"
+          test "${FORGEJO_SERVER_URL%/}" = https://phd.server
+          test "$FORGEJO_REPOSITORY" = phd/phdroom-admin-panel
+          test "$FORGEJO_REF" = refs/heads/stage
+          test ! -S /var/run/docker.sock
+          test ! -S /run/docker.sock
+          test -z "${DOCKER_HOST:-}"
+          for t in git flutter node sha256sum tar gzip; do command -v "$t" >/dev/null || { echo "Missing $t" >&2; exit 1; }; done
+          work=$(mktemp -d)
+          trap 'rm -rf -- "$work"' EXIT
+          test -w "$work"
+          mkdir "$work/repo" "$work/src"
+          printf '%s\n' "$CI_CA" > "$work/ca.pem"
+          test ! -e /tmp/phdroom-ci-forgejo-ca.pem
+          cp "$work/ca.pem" /tmp/phdroom-ci-forgejo-ca.pem
+          chmod 644 /tmp/phdroom-ci-forgejo-ca.pem
+          auth=$(printf 'x-access-token:%s' "$FORGEJO_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -C "$work/repo" init -q
+          git -C "$work/repo" remote add origin "https://phd.server/$FORGEJO_REPOSITORY.git"
+          GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=http.sslCAInfo GIT_CONFIG_VALUE_0="$work/ca.pem" GIT_CONFIG_KEY_1=http.https://phd.server/.extraHeader GIT_CONFIG_VALUE_1="Authorization: Basic $auth" git -C "$work/repo" fetch --no-tags --depth=1 origin "$FORGEJO_SHA"
+          unset auth CI_CA FORGEJO_TOKEN
+          test "$(git -C "$work/repo" rev-parse FETCH_HEAD)" = "$FORGEJO_SHA"
+          git -C "$work/repo" ls-tree -r --name-only "$FORGEJO_SHA" > "$work/names"
+          if grep -Eiv '(^|/)\.env\.(example|sample|template)$' "$work/names" | grep -Eiq '(^|/)(key\.properties|local\.properties|\.env(\..*)?|id_rsa|id_ed25519|[^/]+\.(jks|keystore|p12|pfx|key))$'; then echo 'Sensitive-looking tracked filename; review before build' >&2; exit 1; fi
+          git -C "$work/repo" archive "$FORGEJO_SHA" > "$work/source.tar"
+          tar -xf "$work/source.tar" -C "$work/src"
+          cd "$work/src"
+          test -w .
+          version=$(flutter --version)
+          printf '%s\n' "$version" | grep -Eq '^Flutter 3\.47\.9([[:space:]]|$)'
+          printf '%s\n' "$version"
+          test "$(node --version)" = v24.24.0
+          node --version
+          export PUB_HOSTED_URL=https://pub.myket.ir
+          before=$(sha256sum pubspec.lock)
+          flutter pub get --enforce-lockfile
+          test "$(sha256sum pubspec.lock)" = "$before"
+          flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run --dart-define=API_BASE_URL=https://api.phdroom.local --dart-define=SERVER_ASSET_BASE=https://api.phdroom.local/media/app_assets --dart-define=PUBLIC_SITE_BASE=https://phdroom.local --dart-define=PHDROOM_INSTITUTE_PEOPLE=true --dart-define=WEB_BUILD_ID="$FORGEJO_SHA"
+          test -s build/web/index.html
+          test -s build/web/main.dart.js
+          test -s build/web/canvaskit/canvaskit.wasm
+          test -s build/web/assets/FontManifest.json
+          grep -Eq '"useLocalCanvasKit"[[:space:]]*:[[:space:]]*true' build/web/flutter_bootstrap.js
+          out=/tmp/phdroom-ci-web-output
+          test ! -e "$out"
+          mkdir -m 700 "$out"
+          tar -C build/web -cf "$out/web.tar" .
+          gzip -n "$out/web.tar"
+          printf 'repository=%s\ncommit=%s\nenvironment=stage\napi=https://api.phdroom.local\nsdk_digest=sha256:016a917d23975c383328a2c4f1c605cba3d91cc37ae1215e9ce6ab3add9ac80f\n' "$FORGEJO_REPOSITORY" "$FORGEJO_SHA" > "$out/manifest.txt"
+          cd "$out"
+          sha256sum web.tar.gz manifest.txt > SHA256SUMS
+          cat SHA256SUMS
+          du -h web.tar.gz
+          echo 'STAGE WEB ONLY: artifact will be retained privately; no deploy'
+      - name: Retain private stage web artifact
+        env:
+          NODE_EXTRA_CA_CERTS: /tmp/phdroom-ci-forgejo-ca.pem
+        uses: https://github.com/actions/upload-artifact@c6a366c94c3e0affe28c06c8df20a878f24da3cf
+        with:
+          name: stage-web-${{ forgejo.sha }}
+          path: /tmp/phdroom-ci-web-output/
+          if-no-files-found: error
+          retention-days: 30
