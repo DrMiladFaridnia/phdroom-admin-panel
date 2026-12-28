@@ -77,6 +77,7 @@ jobs:
           flutter pub get --enforce-lockfile
           test "$(sha256sum pubspec.lock)" = "$before"
           panel_origin="${STAGE_PANEL_ORIGIN:-https://panel.phdroom.local}"
+          flutter test --no-pub test/phdroom_preset_notice_test.dart
           flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run --dart-define=API_BASE_URL=https://api.phdroom.local --dart-define=SERVER_ASSET_BASE=https://api.phdroom.local/media/app_assets --dart-define=PUBLIC_SITE_BASE=https://phdroom.local --dart-define=PHDROOM_INSTITUTE_PEOPLE=true --dart-define="PHDROOM_GUEST_CLIENT_ORIGIN=$panel_origin" --dart-define=WEB_BUILD_ID="$FORGEJO_SHA"
           test -s build/web/index.html
           test -s build/web/main.dart.js
