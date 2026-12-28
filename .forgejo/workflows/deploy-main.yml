@@ -60,6 +60,7 @@ jobs:
             --dart-define=SERVER_ASSET_BASE=https://back.phdroom.ir/media/app_assets \
             --dart-define=PUBLIC_SITE_BASE=https://phdroom.ir \
             --dart-define=PHDROOM_INSTITUTE_PEOPLE=true \
+            --dart-define=PHDROOM_GUEST_CLIENT_ORIGIN=https://panel.phdroom.ir \
             --dart-define=WEB_BUILD_ID="$FORGEJO_SHA"
           test -s build/web/index.html && test -s build/web/main.dart.js
           test -s build/web/canvaskit/canvaskit.wasm && test -s build/web/assets/FontManifest.json
