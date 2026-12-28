@@ -28,7 +28,6 @@ jobs:
           test -z "${DOCKER_HOST:-}"
           for t in git flutter node sha256sum tar gzip; do command -v "$t" >/dev/null || { echo "Missing $t" >&2; exit 1; }; done
           work=$(mktemp -d)
-          trap 'rm -rf -- "$work"' EXIT
           test -w "$work"
           mkdir "$work/repo" "$work/src"
           printf '%s\n' "$CI_CA" > "$work/ca.pem"
