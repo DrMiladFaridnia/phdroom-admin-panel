@@ -4,6 +4,7 @@
 // ساخته‌شده روی Dialog Kit مشترک (dialog_kit/dialog_kit.dart)؛
 // از صفحهٔ «مدیریت پلن‌ها» به‌صورت دیالوگ باز می‌شود.
 
+import 'package:smart_admin_app/app/admin/features/phdroom_homepage/widgets/phdroom_preset_notice.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:smart_admin_app/shared/_host/app/models/commerce/commerce_models.dart';
@@ -842,30 +843,16 @@ class _CreatePlanWizardDialogState extends State<CreatePlanWizardDialog> {
           ],
           if ((_step.key == 'basics' || _step.key == 'audience') &&
               _visibleAudienceIndices(context).contains(2)) ...[
-            Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 10,
-              runSpacing: 4,
-              children: [
-                OutlinedButton.icon(
-                  key: const ValueKey('phdroom-plan-defaults'),
-                  onPressed: _busy || _phdRoomPresetLoading
-                      ? null : _applyPhdRoomPreset,
-                  icon: const Icon(Icons.auto_awesome_outlined, size: 18),
-                  label: Text(_phdRoomPresetLoading
-                      ? 'در حال خواندن پیش‌فرض…'
-                      : 'پیش‌فرض PhDRoom'),
-                ),
-                Text(
-                  _phdRoomPresetApplied
-                      ? 'پیش‌فرض افزوده شد؛ انتخاب‌ها قابل ویرایش‌اند.'
-                      : 'مخاطب مؤسسه و امکانات آموزشی؛ مبلغ، مدت و سقف‌ها با شماست.',
-                  style: TextStyle(
-                    fontFamily: DialogKit.font, fontSize: 12,
-                    color: context.palette.onSurfaceVariant,
-                  ),
-                ),
-              ],
+            PhdRoomPresetNotice(
+              actionKey: const ValueKey('phdroom-plan-defaults'),
+              title: 'پلن آموزشی PhD Room',
+              description: _phdRoomPresetApplied
+                  ? 'پیش‌فرض افزوده شد؛ انتخاب‌ها قابل ویرایش‌اند.'
+                  : 'مخاطب مؤسسه و امکانات آموزشی؛ مبلغ، مدت و سقف‌ها با شماست.',
+              loading: _phdRoomPresetLoading,
+              applied: _phdRoomPresetApplied,
+              actionLabel: _phdRoomPresetLoading ? 'در حال خواندن پیش‌فرض…' : 'پیش‌فرض PhDRoom',
+              onPressed: _busy || _phdRoomPresetLoading ? null : _applyPhdRoomPreset,
             ),
             const SizedBox(height: 8),
           ],
