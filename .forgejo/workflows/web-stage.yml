@@ -13,10 +13,10 @@ jobs:
     container:
       image: '127.0.0.1:5000/phdroom/flutter-web@sha256:016a917d23975c383328a2c4f1c605cba3d91cc37ae1215e9ce6ab3add9ac80f'
     steps:
-      - name: Compile verified source for stage and retain output
+      - name: Prepare verified stage source
+        id: prepare
         env:
           CI_CA: ${{ vars.CI_FORGEJO_CA_PEM }}
-          STAGE_PANEL_ORIGIN: ${{ vars.PHDROOM_STAGE_PANEL_ORIGIN }}
         run: |
           set -eu
           test -n "$CI_CA"
@@ -28,7 +28,6 @@ jobs:
           test -z "${DOCKER_HOST:-}"
           for t in git flutter node sha256sum tar gzip; do command -v "$t" >/dev/null || { echo "Missing $t" >&2; exit 1; }; done
           work=$(mktemp -d)
-          trap 'rm -rf -- "$work"' EXIT
           test -w "$work"
           mkdir "$work/repo" "$work/src"
           printf '%s\n' "$CI_CA" > "$work/ca.pem"
@@ -46,6 +45,26 @@ jobs:
           if grep -Eiv '(^|/)\.env\.(example|sample|template)$' "$work/names" | grep -Eiq '(^|/)(key\.properties|local\.properties|\.env(\..*)?|id_rsa|id_ed25519|[^/]+\.(jks|keystore|p12|pfx|key))$'; then echo 'Sensitive-looking tracked filename; review before build' >&2; exit 1; fi
           git -C "$work/repo" archive "$FORGEJO_SHA" > "$work/source.tar"
           tar -xf "$work/source.tar" -C "$work/src"
+          lock_hash=$(sha256sum "$work/src/pubspec.lock" | cut -d' ' -f1)
+          echo "work=$work" >> "$GITHUB_OUTPUT"
+          echo "lock_hash=$lock_hash" >> "$GITHUB_OUTPUT"
+          unset CI_CA
+      - name: Restore Flutter Pub package cache
+        uses: https://data.forgejo.org/actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: /tmp/phdroom-admin-pub-cache
+          key: pub-linux-flutter-3.47.9-myket-${{ steps.prepare.outputs.lock_hash }}
+          restore-keys: |
+            pub-linux-flutter-3.47.9-myket-
+      - name: Compile verified source for stage and retain output
+        env:
+          STAGE_PANEL_ORIGIN: ${{ vars.PHDROOM_STAGE_PANEL_ORIGIN }}
+          PUB_CACHE: /tmp/phdroom-admin-pub-cache
+        run: |
+          set -eu
+          work='${{ steps.prepare.outputs.work }}'
+          test -d "$work/src"
+          trap 'rm -rf -- "$work"' EXIT
           cd "$work/src"
           test -w .
           version=$(flutter --version)
