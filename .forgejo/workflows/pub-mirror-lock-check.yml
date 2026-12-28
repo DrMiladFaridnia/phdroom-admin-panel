@@ -1,0 +1,45 @@
+name: Temporary CFUG package source check
+on:
+  push:
+    branches:
+      - codex/pub-mirror-lock-check-20261228
+permissions:
+  contents: read
+jobs:
+  pub:
+    runs-on: phdroom-ci
+    timeout-minutes: 30
+    container:
+      image: '127.0.0.1:5000/phdroom/flutter-web@sha256:016a917d23975c383328a2c4f1c605cba3d91cc37ae1215e9ce6ab3add9ac80f'
+    steps:
+      - name: Fetch Stage lockfile and source securely
+        env:
+          CI_CA: ${{ vars.CI_FORGEJO_CA_PEM }}
+        run: |
+          set -eu
+          test -n "$CI_CA"
+          test "${FORGEJO_SERVER_URL%/}" = https://phd.server
+          test "$FORGEJO_REPOSITORY" = phd/phdroom-admin-panel
+          flutter --version | head -n 1 | grep -Eq '^Flutter 3\.47\.9([[:space:]]|$)'
+          work=$(mktemp -d)
+          trap 'rm -rf -- "$work"' EXIT
+          mkdir "$work/repo" "$work/src"
+          printf '%s\n' "$CI_CA" > "$work/ca.pem"
+          auth=$(printf 'x-access-token:%s' "$FORGEJO_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -C "$work/repo" init -q
+          git -C "$work/repo" remote add origin "https://phd.server/$FORGEJO_REPOSITORY.git"
+          GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=http.sslCAInfo GIT_CONFIG_VALUE_0="$work/ca.pem" GIT_CONFIG_KEY_1=http.https://phd.server/.extraHeader GIT_CONFIG_VALUE_1="Authorization: Basic $auth" git -C "$work/repo" fetch --no-tags --depth=1 origin "$FORGEJO_SHA"
+          unset auth CI_CA FORGEJO_TOKEN
+          test "$(git -C "$work/repo" rev-parse FETCH_HEAD)" = "$FORGEJO_SHA"
+          git -C "$work/repo" archive "$FORGEJO_SHA" | tar -xf - -C "$work/src"
+          cd "$work/src"
+          replacements=$(grep -c 'https://pub.myket.ir' pubspec.lock)
+          test "$replacements" -gt 0
+          sed -i 's|https://pub.myket.ir|https://pub.flutter-io.cn|g' pubspec.lock
+          export PUB_HOSTED_URL=https://pub.flutter-io.cn
+          before=$(sha256sum pubspec.lock)
+          flutter pub get --enforce-lockfile
+          test "$(sha256sum pubspec.lock)" = "$before"
+          printf 'CFUG_LOCKFILE_URL_REPLACEMENTS=%s\n' "$replacements"
+          echo 'LOCKED_PACKAGE_FETCH_AND_CHECKSUMS=OK'
