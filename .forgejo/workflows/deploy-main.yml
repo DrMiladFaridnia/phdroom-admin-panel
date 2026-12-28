@@ -51,7 +51,7 @@ jobs:
           version=$(flutter --version)
           printf '%s\n' "$version" | grep -Eq '^Flutter 3\.47\.9([[:space:]]|$)'
           test "$(node --version)" = v24.24.0
-          export PUB_HOSTED_URL=https://pub.myket.ir
+          export PUB_HOSTED_URL=https://pub.flutter-io.cn
           before=$(sha256sum pubspec.lock)
           flutter pub get --enforce-lockfile
           test "$(sha256sum pubspec.lock)" = "$before"
