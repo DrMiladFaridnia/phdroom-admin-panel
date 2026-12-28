@@ -104,7 +104,8 @@ class _StreamAwareLogInterceptor extends LogInterceptor {
 
   static bool _isSensitive(String path) =>
       path.contains('/stream-url/') || path.contains('/media/stream/') ||
-      path.contains('/phdroom-institutes/');
+      path.contains('/phdroom-institutes/') ||
+      path.contains('/phdroom-home/');
 
   /// ۴۲۹ (throttle) پدیده‌ای طراحی‌شده است نه خطای کد: کلاینت fallback دارد و
   /// چاپ کامل DioException + بدنهٔ پاسخ فقط لاگ را اشغال می‌کند.
@@ -113,7 +114,8 @@ class _StreamAwareLogInterceptor extends LogInterceptor {
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
-    if (options.path.contains('/phdroom-institutes/')) {
+    if (options.path.contains('/phdroom-institutes/') ||
+        options.path.contains('/phdroom-home/')) {
       return handler.next(options);
     }
     super.onRequest(options, handler);

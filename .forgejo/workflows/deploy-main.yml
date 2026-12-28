@@ -51,7 +51,7 @@ jobs:
           version=$(flutter --version)
           printf '%s\n' "$version" | grep -Eq '^Flutter 3\.47\.9([[:space:]]|$)'
           test "$(node --version)" = v24.24.0
-          export PUB_HOSTED_URL=https://pub.myket.ir
+          export PUB_HOSTED_URL=https://pub.flutter-io.cn
           before=$(sha256sum pubspec.lock)
           flutter pub get --enforce-lockfile
           test "$(sha256sum pubspec.lock)" = "$before"
@@ -60,6 +60,7 @@ jobs:
             --dart-define=SERVER_ASSET_BASE=https://back.phdroom.ir/media/app_assets \
             --dart-define=PUBLIC_SITE_BASE=https://phdroom.ir \
             --dart-define=PHDROOM_INSTITUTE_PEOPLE=true \
+            --dart-define=PHDROOM_GUEST_CLIENT_ORIGIN=https://panel.phdroom.ir \
             --dart-define=WEB_BUILD_ID="$FORGEJO_SHA"
           test -s build/web/index.html && test -s build/web/main.dart.js
           test -s build/web/canvaskit/canvaskit.wasm && test -s build/web/assets/FontManifest.json
