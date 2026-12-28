@@ -78,6 +78,7 @@ import 'package:smart_admin_app/app/admin/features/program_type/pages/program_ty
 import 'package:smart_admin_app/app/admin/features/blog/pages/blog_management_responsive_view.dart';
 import 'package:smart_admin_app/app/admin/features/blog/pages/blog_create_responsive_view.dart';
 import 'package:smart_admin_app/app/admin/features/blog/pages/static/static_content_management_view.dart';
+import 'package:smart_admin_app/app/admin/features/phdroom_homepage/homepage_editor.dart';
 import 'package:smart_admin_app/app/admin/features/course/pages/course_management_responsive_view.dart';
 import 'package:smart_admin_app/app/admin/features/course/pages/course_exams_view.dart';
 import 'package:smart_admin_app/app/admin/features/course/pages/course_surveys_view.dart';
@@ -1000,6 +1001,11 @@ GoRoute(
 // 🧱 صفحه مستقل «محتوای ثابت» — پیش‌تر تبی داخل مدیریت اخبار بود؛
 //    مسیر == URL منوی بک‌اند (/blog/static-content) تا سایدبار،
 //    گارد منو و PermissionCache هر سه از یک رجیستری بخوانند.
+GoRoute(
+            path: PhdRoomHomepageEditor.menuUrl,
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: PhdRoomHomepageEditor()),
+          ),
 GoRoute(
             path: StaticContentManagementView.menuUrl,
             pageBuilder: (context, state) =>
