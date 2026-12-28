@@ -1,5 +1,6 @@
 // GW3-06 · برنامه‌ریزی درسی و مدیریت جلسات دوره‌ها.
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:provider/provider.dart' as p;
 import 'package:access_actions/access_actions.dart';
@@ -67,6 +68,100 @@ class _CoursePlanningTabState extends ConsumerState<CoursePlanningTab> {
     }
   }
 
+  static const _guestClientOrigin = String.fromEnvironment('PHDROOM_GUEST_CLIENT_ORIGIN');
+  Uri? _guestOrigin() {
+    final url = Uri.tryParse(_guestClientOrigin);
+    if (url == null || url.scheme != 'https' || url.host.isEmpty ||
+        url.userInfo.isNotEmpty || url.hasQuery || url.hasFragment ||
+        (url.path.isNotEmpty && url.path != '/')) return null;
+    return url;
+  }
+
+  Map<String, dynamic> _guestData(dynamic response) {
+    final body = response is Map ? response['data'] : null;
+    if (body is! Map) throw const FormatException('Guest invite response');
+    return Map<String, dynamic>.from(body);
+  }
+
+  Future<void> _guestSettings(String kind, Object? key, {bool enable = false}) async {
+    final id = int.tryParse('$key');
+    final origin = _guestOrigin();
+    if (id == null || id < 1 || origin == null || !mounted) {
+      if (mounted) ToastService().showError(context, 'نشانی معتبر برنامهٔ مهمان تنظیم نشده است.');
+      return;
+    }
+    final scope = Map<String, int>.of(_scope);
+    final path = '/api/v1/online-meetings/academic-guests/$kind/$id/';
+    try {
+      final status = _guestData((await _dio.get(path, queryParameters: scope)).data);
+      if (!mounted || _scope.toString() != scope.toString()) return;
+      var enabled = status['enabled'] == true;
+      String? link;
+      var busy = false;
+      String? error;
+      if (enable && !enabled) {
+        try {
+          final result = _guestData((await _dio.post(path, queryParameters: scope,
+            data: {'operation': 'rotate'})).data);
+          final token = result['token'];
+          if (result['enabled'] != true || token is! String || !RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(token)) {
+            throw const FormatException('Guest token');
+          }
+          enabled = true;
+          link = origin.replace(path: '/', fragment: '/guest/$token').toString();
+        } catch (_) {
+          error = 'رکورد ذخیره شد؛ فعال‌سازی مهمان تأیید نشد. دوباره تلاش کنید.';
+        }
+      }
+      if (!mounted || _scope.toString() != scope.toString()) return;
+      await showDialog<void>(context: context, barrierDismissible: false,
+        builder: (dialog) => StatefulBuilder(builder: (context, update) {
+          Future<void> change(String operation) async {
+            if (busy || _scope.toString() != scope.toString()) return;
+            update(() { busy = true; error = null; });
+            try {
+              final result = _guestData((await _dio.post(path, queryParameters: scope,
+                data: {'operation': operation})).data);
+              if (!context.mounted) return;
+              final token = result['token'];
+              if (operation == 'rotate' &&
+                  (token is! String || !RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(token))) {
+                throw const FormatException('Guest token');
+              }
+              if (result['enabled'] != (operation == 'rotate')) throw const FormatException('Guest state');
+              update(() {
+                enabled = operation == 'rotate';
+                link = enabled ? origin.replace(path: '/', fragment: '/guest/$token').toString() : null;
+              });
+            } catch (_) {
+              if (context.mounted) update(() => error = 'تغییر تأیید نشد؛ دوباره تلاش کنید.');
+            } finally { if (context.mounted) update(() => busy = false); }
+          }
+          return AlertDialog(
+            title: const Text('ورود مهمان'),
+            content: SizedBox(width: 440, child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(enabled ? 'ورود مهمان فعال است. ساخت پیوند تازه، پیوند قبلی را باطل می‌کند.' :
+                enable ? 'برای فعال‌کردن مهمان، پیوند ورود را بسازید.' : 'ورود مهمان غیرفعال است.'),
+              if (link != null) ...[
+                const SizedBox(height: 10), SelectableText(link!),
+                TextButton.icon(onPressed: busy ? null : () => Clipboard.setData(ClipboardData(text: link!)),
+                  icon: const Icon(Icons.copy), label: const Text('کپی پیوند')),
+              ],
+              if (error != null) Text(error!),
+              if (busy) const LinearProgressIndicator(),
+            ])),
+            actions: [
+              if (enabled) TextButton(onPressed: busy ? null : () => change('revoke'), child: const Text('لغو دسترسی مهمان')),
+              FilledButton(onPressed: busy ? null : () => change('rotate'), child: Text(enabled ? 'ساخت پیوند تازه' : 'فعال‌سازی و ساخت پیوند')),
+              TextButton(onPressed: busy ? null : () => Navigator.pop(dialog), child: const Text('بستن')),
+            ],
+          );
+        }));
+    } catch (_) {
+      if (mounted) ToastService().showError(context, 'مدیریت پیوند تأیید نشد؛ از گزینهٔ پیوند مهمان همان ردیف دوباره تلاش کنید.');
+    }
+  }
+
   Future<void> _createTerm() async {
     final code = TextEditingController();
     final title = TextEditingController();
@@ -100,6 +195,7 @@ class _CoursePlanningTabState extends ConsumerState<CoursePlanningTab> {
     int? courseId = int.tryParse('${_courses.first['id']}');
     final capacity = TextEditingController(text: '30');
     int? instructorUserId;
+    bool allowGuest = false;
     final save = await showDialog<bool>(context: context, builder: (c) => StatefulBuilder(builder: (context, setDialog) => AlertDialog(
       title: const Text('ایجاد ارائهٔ دوره'),
       content: SizedBox(width: 460, child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -118,6 +214,7 @@ class _CoursePlanningTabState extends ConsumerState<CoursePlanningTab> {
           ],
           onChanged: (value) => setDialog(() => instructorUserId = value),
         ),
+        if (_guestOrigin() != null) CheckboxListTile(value: allowGuest, onChanged: (value) => setDialog(() => allowGuest = value == true), title: const Text('اجازه ورود مهمان')),
       ])),
       actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('انصراف')), FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('انتشار ارائه'))],
     )));
@@ -125,13 +222,20 @@ class _CoursePlanningTabState extends ConsumerState<CoursePlanningTab> {
     if (termId == null || courseId == null) { ToastService().showError(context, 'بازهٔ آموزشی و دوره را انتخاب کنید.'); return; }
     final course = _courses.firstWhere((e) => '${e['id']}' == '$courseId');
     try {
-      await _dio.post('/api/v1/scheduling/course-planning/offerings/', queryParameters: _scope, data: {
+      final created = await _dio.post('/api/v1/scheduling/course-planning/offerings/', queryParameters: _scope, data: {
         'term': termId, 'course_id': courseId, 'title_fa': course['title'] ?? course['title_fa'] ?? '',
         'capacity': int.tryParse(capacity.text) ?? 30, 'status': 'published',
         'delivery_mode': 'online',
         if (instructorUserId != null) 'primary_instructor_id': instructorUserId,
       });
-      if (mounted) { ToastService().showSuccess(context, 'ارائه منتشر شد'); await _load(); }
+      if (mounted) {
+        ToastService().showSuccess(context, 'ارائه منتشر شد');
+        await _load();
+        if (allowGuest && mounted) {
+          final id = created.data is Map && created.data['data'] is Map ? created.data['data']['id'] : null;
+          await _guestSettings('class', id, enable: true);
+        }
+      }
     } catch (e) { if (mounted) ToastService().showError(context, 'ایجاد ارائه انجام نشد: $e'); }
   }
 
@@ -145,6 +249,7 @@ class _CoursePlanningTabState extends ConsumerState<CoursePlanningTab> {
     final description = TextEditingController();
     final duration = TextEditingController(text: '60');
     DateTime starts = DateTime.now().add(const Duration(hours: 1));
+    bool allowGuest = false;
     final saved = await showDialog<bool>(context: context, builder: (dialogContext) => StatefulBuilder(
       builder: (context, setDialog) => AlertDialog(
         title: const Text('تعریف جلسهٔ دوره'),
@@ -155,6 +260,7 @@ class _CoursePlanningTabState extends ConsumerState<CoursePlanningTab> {
           TextField(controller: topic, decoration: const InputDecoration(labelText: 'عنوان جلسه')),
           TextField(controller: description, decoration: const InputDecoration(labelText: 'توضیحات')),
           TextField(controller: duration, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'مدت (دقیقه)')),
+          if (_guestOrigin() != null) CheckboxListTile(value: allowGuest, onChanged: (value) => setDialog(() => allowGuest = value == true), title: const Text('اجازه ورود مهمان')),
           const SizedBox(height: 12),
           OutlinedButton.icon(onPressed: () async {
             final day = await showDatePicker(context: context, initialDate: starts, firstDate: DateTime.now().subtract(const Duration(days: 1)), lastDate: DateTime.now().add(const Duration(days: 730)));
@@ -174,13 +280,17 @@ class _CoursePlanningTabState extends ConsumerState<CoursePlanningTab> {
     }
     setState(() => _saving = true);
     try {
-      await _dio.post('/api/v1/scheduling/course-meetings/', queryParameters: _scope, data: {
+      final created = await _dio.post('/api/v1/scheduling/course-meetings/', queryParameters: _scope, data: {
         'offering': offeringId, 'topic': topic.text.trim(), 'description': description.text.trim(),
         'starts_at': starts.toUtc().toIso8601String(), 'duration_minutes': int.parse(duration.text),
       });
       if (!mounted) return;
       ToastService().showSuccess(context, 'جلسه ثبت شد');
       await _load();
+      if (allowGuest && mounted) {
+        final id = created.data is Map && created.data['data'] is Map ? created.data['data']['id'] : null;
+        await _guestSettings('session', id, enable: true);
+      }
     } catch (e) {
       if (mounted) ToastService().showError(context, 'ثبت جلسه انجام نشد: $e');
     } finally { if (mounted) setState(() => _saving = false); }
@@ -299,6 +409,17 @@ class _CoursePlanningTabState extends ConsumerState<CoursePlanningTab> {
                       ],
                       child: const Padding(padding: EdgeInsets.all(10), child: Icon(Icons.tune)),
                     ),
+                  if (canManage && _guestOrigin() != null && _offerings.isNotEmpty)
+                    PopupMenuButton<int>(
+                      tooltip: 'پیوند مهمان کلاس',
+                      onSelected: (id) => _guestSettings('class', id),
+                      itemBuilder: (_) => [
+                        for (final row in _offerings)
+                          if (row['status'] == 'published' && int.tryParse('${row['id']}') != null)
+                            PopupMenuItem(value: int.parse('${row['id']}'), child: Text('${row['title_fa'] ?? row['id']}')),
+                      ],
+                      icon: const Icon(Icons.link),
+                    ),
                   if (canManage)
                     FilledButton.icon(
                       onPressed: _saving ? null : _createMeeting,
@@ -343,6 +464,9 @@ class _CoursePlanningTabState extends ConsumerState<CoursePlanningTab> {
                                     _ => 'زمان‌بندی‌شده',
                                   };
                                   final actions = <Widget>[];
+                                  if (canManage && _guestOrigin() != null && (row['status'] == 'scheduled' || row['status'] == 'live')) {
+                                    actions.add(IconButton(tooltip: 'پیوند مهمان جلسه', onPressed: () => _guestSettings('session', row['id']), icon: const Icon(Icons.link)));
+                                  }
                                   if (canManage && row['status'] == 'scheduled') {
                                     actions.add(IconButton(tooltip: 'ویرایش جلسه', onPressed: () => _editMeeting(row), icon: const Icon(Icons.edit_calendar_outlined)));
                                     actions.add(IconButton(tooltip: 'شروع جلسه', onPressed: () => _transition(row, 'start'), icon: const Icon(Icons.play_circle_outline)));
