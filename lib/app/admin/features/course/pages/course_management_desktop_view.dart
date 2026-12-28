@@ -804,12 +804,6 @@ class _CourseManagementDesktopViewState
                 tooltip: 'مدیریت سرفصل، فایل، مدرس و برچسب',
                 onTap: () => _openSyllabusManager(item),
               ),
-              if (_canEdit)
-                AdminRowActionIcon(
-                  icon: Icons.event_available_outlined,
-                  tooltip: 'برنامه کلاس‌ها و جلسات این دوره',
-                  onTap: () => context.push('/calendar-scheduling/academics?course_id=${item.id}'),
-                ),
               AdminRowActionIcon(
                 icon: Icons.location_on_outlined,
                 tooltip: 'محدوده حضور (geofence)',

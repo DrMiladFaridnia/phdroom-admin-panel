@@ -2,7 +2,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart' as p;
 import 'package:access_actions/access_actions.dart';
 import 'package:scheduling/scheduling.dart';
@@ -15,10 +14,8 @@ import 'package:smart_admin_app/shared/_host/app/widgets/commerce_admin/admin_ui
 import 'package:smart_admin_app/app/admin/features/calendar_scheduling/pages/studio_visuals.dart';
 
 class CoursePlanningTab extends ConsumerStatefulWidget {
-  const CoursePlanningTab({super.key, this.branchId, this.courseId,
-    this.dedicated = false});
-  final int? branchId, courseId;
-  final bool dedicated;
+  const CoursePlanningTab({super.key, this.branchId});
+  final int? branchId;
 
   @override
   ConsumerState<CoursePlanningTab> createState() => _CoursePlanningTabState();
@@ -35,27 +32,10 @@ class _CoursePlanningTabState extends ConsumerState<CoursePlanningTab> {
   List<Map<String, dynamic>> _courses = [];
   List<Map<String, dynamic>> _instructors = [];
 
-  String? _observedScope;
-
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final center = p.Provider.of<CenterProvider>(context);
-    final next = '${center.centerId}/${center.regionId}';
-    if (_observedScope == next) return;
-    _observedScope = next;
-    _loadVersion++;
-    _loadedScope = null;
-    _meetings = [];
-    _offerings = [];
-    _terms = [];
-    _courses = [];
-    _instructors = [];
-    _loading = true;
-    _error = null;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _observedScope == next) _load();
-    });
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
   Map<String, int> get _scope {
@@ -63,46 +43,18 @@ class _CoursePlanningTabState extends ConsumerState<CoursePlanningTab> {
     return {'center_id': center.centerId, 'region_id': center.regionId};
   }
 
-  int _loadVersion = 0;
-  Map<String, int>? _loadedScope;
-
-  bool _canMutate(Map<String, int> scope) =>
-      mounted && _scope.toString() == scope.toString() &&
-      _loadedScope.toString() == scope.toString() &&
-      ref.canAction(CoursePlanningActions.manage);
-
-
-  List<Map<String, dynamic>> get _visibleOfferings => [
-    for (final offering in _offerings)
-      if (widget.courseId == null ||
-          int.tryParse('${offering['course_id']}') == widget.courseId)
-        offering,
-  ];
-
-  List<Map<String, dynamic>> get _visibleMeetings => [
-    for (final meeting in _meetings)
-      if (widget.courseId == null ||
-          int.tryParse('${meeting['course_id']}') == widget.courseId ||
-          _visibleOfferings.any((o) => '${o['id']}' == '${meeting['offering']}'))
-        meeting,
-  ];
-
   Future<void> _load() async {
-    if (!mounted) return;
-    final version = ++_loadVersion;
-    final scope = Map<String, int>.of(_scope);
     setState(() { _loading = true; _error = null; });
     try {
       final results = await Future.wait([
-        _dio.get('/api/v1/scheduling/course-meetings/', queryParameters: scope),
-        _dio.get('/api/v1/scheduling/course-planning/offerings/', queryParameters: scope),
-        _dio.get('/api/v1/scheduling/course-planning/terms/', queryParameters: scope),
-        _dio.get('/api/course/courses/', queryParameters: {...scope, 'page_size': 200}),
-        _dio.get('/api/v1/profiles/instructors/', queryParameters: {...scope, 'status': 'active'}),
+        _dio.get('/api/v1/scheduling/course-meetings/', queryParameters: _scope),
+        _dio.get('/api/v1/scheduling/course-planning/offerings/', queryParameters: _scope),
+        _dio.get('/api/v1/scheduling/course-planning/terms/', queryParameters: _scope),
+        _dio.get('/api/course/courses/', queryParameters: {..._scope, 'page_size': 200}),
+        _dio.get('/api/v1/profiles/instructors/', queryParameters: {..._scope, 'status': 'active'}),
       ]);
-      if (!mounted || version != _loadVersion || _scope.toString() != scope.toString()) return;
+      if (!mounted) return;
       setState(() {
-        _loadedScope = scope;
         _meetings = apiListPayload(results[0].data);
         _offerings = apiListPayload(results[1].data);
         _terms = apiListPayload(results[2].data);
@@ -111,8 +63,8 @@ class _CoursePlanningTabState extends ConsumerState<CoursePlanningTab> {
         _loading = false;
       });
     } catch (e) {
-      if (!mounted || version != _loadVersion || _scope.toString() != scope.toString()) return;
-      setState(() { _loading = false; _error = 'دریافت اطلاعات ناموفق بود'; });
+      if (!mounted) return;
+      setState(() { _loading = false; _error = e.toString(); });
     }
   }
 
@@ -139,7 +91,6 @@ class _CoursePlanningTabState extends ConsumerState<CoursePlanningTab> {
       return;
     }
     final scope = Map<String, int>.of(_scope);
-    if (!_canMutate(scope)) return;
     final path = '/api/v1/online-meetings/academic-guests/$kind/$id/';
     try {
       final status = _guestData((await _dio.get(path, queryParameters: scope)).data);
@@ -212,9 +163,6 @@ class _CoursePlanningTabState extends ConsumerState<CoursePlanningTab> {
   }
 
   Future<void> _createTerm() async {
-    if (!mounted || _loading || _saving) return;
-    final scope = Map<String, int>.of(_scope);
-    if (!_canMutate(scope)) return;
     final code = TextEditingController();
     final title = TextEditingController();
     final start = TextEditingController(text: DateTime.now().toIso8601String().substring(0, 10));
@@ -229,9 +177,9 @@ class _CoursePlanningTabState extends ConsumerState<CoursePlanningTab> {
       ])),
       actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('انصراف')), FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('ثبت بازه'))],
     ));
-    if (save != true || !_canMutate(scope)) return;
+    if (save != true || !mounted) return;
     try {
-      await _dio.post('/api/v1/scheduling/course-planning/terms/', queryParameters: scope, data: {
+      await _dio.post('/api/v1/scheduling/course-planning/terms/', queryParameters: _scope, data: {
         'code': code.text.trim(), 'title_fa': title.text.trim(), 'starts_on': start.text.trim(), 'ends_on': end.text.trim(), 'status': 'active',
       });
       if (mounted) { ToastService().showSuccess(context, 'بازهٔ آموزشی فعال شد'); await _load(); }
@@ -239,18 +187,12 @@ class _CoursePlanningTabState extends ConsumerState<CoursePlanningTab> {
   }
 
   Future<void> _createOffering() async {
-    if (!mounted || _loading || _saving) return;
-    final scope = Map<String, int>.of(_scope);
-    if (!_canMutate(scope)) return;
-    final availableCourses = _courses.where((row) =>
-      (widget.courseId == null || int.tryParse('${row['id']}') == widget.courseId) &&
-      row['is_published'] != false && row['is_active'] != false).toList();
-    if (_terms.isEmpty || availableCourses.isEmpty) {
+    if (_terms.isEmpty || _courses.isEmpty) {
       ToastService().showError(context, 'برای برنامه‌ریزی دوره، ابتدا بازهٔ آموزشی و دوره را تعریف کنید.');
       return;
     }
     int? termId = int.tryParse('${_terms.first['id']}');
-    int? courseId = int.tryParse('${availableCourses.first['id']}');
+    int? courseId = int.tryParse('${_courses.first['id']}');
     final capacity = TextEditingController(text: '30');
     int? instructorUserId;
     bool allowGuest = false;
@@ -258,7 +200,7 @@ class _CoursePlanningTabState extends ConsumerState<CoursePlanningTab> {
       title: const Text('ایجاد ارائهٔ دوره'),
       content: SizedBox(width: 460, child: Column(mainAxisSize: MainAxisSize.min, children: [
         DropdownButtonFormField<int>(value: termId, decoration: const InputDecoration(labelText: 'بازهٔ آموزشی'), items: _terms.map((e) => DropdownMenuItem(value: int.tryParse('${e['id']}'), child: Text('${e['title_fa'] ?? e['code']}'))).toList(), onChanged: (v) => setDialog(() => termId = v)),
-        DropdownButtonFormField<int>(value: courseId, decoration: const InputDecoration(labelText: 'دورهٔ منتشرشده'), items: availableCourses.map((e) => DropdownMenuItem(value: int.tryParse('${e['id']}'), child: Text('${e['title'] ?? e['title_fa'] ?? 'دوره'}'))).toList(), onChanged: (v) => setDialog(() => courseId = v)),
+        DropdownButtonFormField<int>(value: courseId, decoration: const InputDecoration(labelText: 'دورهٔ منتشرشده'), items: _courses.where((e) => e['is_published'] != false && e['is_active'] != false).map((e) => DropdownMenuItem(value: int.tryParse('${e['id']}'), child: Text('${e['title'] ?? e['title_fa'] ?? 'دوره'}'))).toList(), onChanged: (v) => setDialog(() => courseId = v)),
         TextField(controller: capacity, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'ظرفیت دانشجو')),
         DropdownButtonFormField<int>(
           value: instructorUserId,
@@ -276,11 +218,11 @@ class _CoursePlanningTabState extends ConsumerState<CoursePlanningTab> {
       ])),
       actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('انصراف')), FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('انتشار ارائه'))],
     )));
-    if (save != true || !_canMutate(scope)) return;
+    if (save != true || !mounted) return;
     if (termId == null || courseId == null) { ToastService().showError(context, 'بازهٔ آموزشی و دوره را انتخاب کنید.'); return; }
     final course = _courses.firstWhere((e) => '${e['id']}' == '$courseId');
     try {
-      final created = await _dio.post('/api/v1/scheduling/course-planning/offerings/', queryParameters: scope, data: {
+      final created = await _dio.post('/api/v1/scheduling/course-planning/offerings/', queryParameters: _scope, data: {
         'term': termId, 'course_id': courseId, 'title_fa': course['title'] ?? course['title_fa'] ?? '',
         'capacity': int.tryParse(capacity.text) ?? 30, 'status': 'published',
         'delivery_mode': 'online',
@@ -289,7 +231,7 @@ class _CoursePlanningTabState extends ConsumerState<CoursePlanningTab> {
       if (mounted) {
         ToastService().showSuccess(context, 'ارائه منتشر شد');
         await _load();
-        if (allowGuest && mounted && _canMutate(scope)) {
+        if (allowGuest && mounted) {
           final id = created.data is Map && created.data['data'] is Map ? created.data['data']['id'] : null;
           await _guestSettings('class', id, enable: true);
         }
@@ -298,16 +240,11 @@ class _CoursePlanningTabState extends ConsumerState<CoursePlanningTab> {
   }
 
   Future<void> _createMeeting() async {
-    if (!mounted || _loading || _saving) return;
-    final scope = Map<String, int>.of(_scope);
-    if (!_canMutate(scope)) return;
-    final availableOfferings = _visibleOfferings.where((row) =>
-      row['status'] == 'published').toList();
-    if (availableOfferings.isEmpty) {
+    if (_offerings.isEmpty) {
       ToastService().showError(context, 'ابتدا یک دوره منتشرشده و ارائهٔ فعال برای آن تعریف کنید.');
       return;
     }
-    int? offeringId = int.tryParse('${availableOfferings.first['id']}');
+    int? offeringId = int.tryParse('${_offerings.first['id']}');
     final topic = TextEditingController();
     final description = TextEditingController();
     final duration = TextEditingController(text: '60');
@@ -318,7 +255,7 @@ class _CoursePlanningTabState extends ConsumerState<CoursePlanningTab> {
         title: const Text('تعریف جلسهٔ دوره'),
         content: SizedBox(width: 460, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
           DropdownButtonFormField<int>(value: offeringId, decoration: const InputDecoration(labelText: 'دوره'),
-            items: availableOfferings.map((o) => DropdownMenuItem(value: int.tryParse('${o['id']}'), child: Text('${o['title_fa'] ?? 'دوره'} · #${o['course_id'] ?? '—'}'))).toList(),
+            items: _offerings.map((o) => DropdownMenuItem(value: int.tryParse('${o['id']}'), child: Text('${o['title_fa'] ?? 'دوره'} · #${o['course_id'] ?? '—'}'))).toList(),
             onChanged: (v) => setDialog(() => offeringId = v)),
           TextField(controller: topic, decoration: const InputDecoration(labelText: 'عنوان جلسه')),
           TextField(controller: description, decoration: const InputDecoration(labelText: 'توضیحات')),
@@ -336,21 +273,21 @@ class _CoursePlanningTabState extends ConsumerState<CoursePlanningTab> {
           FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('ثبت جلسه'))],
       ),
     ));
-    if (saved != true || !_canMutate(scope)) return;
+    if (saved != true || !mounted) return;
     if (offeringId == null || topic.text.trim().isEmpty || (int.tryParse(duration.text) ?? 0) < 1) {
       ToastService().showError(context, 'دوره، عنوان و مدت معتبر را وارد کنید.');
       return;
     }
     setState(() => _saving = true);
     try {
-      final created = await _dio.post('/api/v1/scheduling/course-meetings/', queryParameters: scope, data: {
+      final created = await _dio.post('/api/v1/scheduling/course-meetings/', queryParameters: _scope, data: {
         'offering': offeringId, 'topic': topic.text.trim(), 'description': description.text.trim(),
         'starts_at': starts.toUtc().toIso8601String(), 'duration_minutes': int.parse(duration.text),
       });
       if (!mounted) return;
       ToastService().showSuccess(context, 'جلسه ثبت شد');
       await _load();
-      if (allowGuest && mounted && _canMutate(scope)) {
+      if (allowGuest && mounted) {
         final id = created.data is Map && created.data['data'] is Map ? created.data['data']['id'] : null;
         await _guestSettings('session', id, enable: true);
       }
@@ -360,26 +297,20 @@ class _CoursePlanningTabState extends ConsumerState<CoursePlanningTab> {
   }
 
   Future<void> _cancel(Map<String, dynamic> row) async {
-    if (!mounted || _loading || _saving) return;
-    final scope = Map<String, int>.of(_scope);
-    if (!_canMutate(scope)) return;
     final yes = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
       title: const Text('لغو جلسه'), content: Text('جلسهٔ «${row['topic'] ?? ''}» لغو شود؟'),
       actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('بازگشت')), FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('لغو جلسه'))],
     ));
-    if (yes != true || !_canMutate(scope)) return;
+    if (yes != true) return;
     try {
-      await _dio.delete('/api/v1/scheduling/course-meetings/${row['id']}/', queryParameters: scope);
+      await _dio.delete('/api/v1/scheduling/course-meetings/${row['id']}/', queryParameters: _scope);
       if (mounted) { ToastService().showSuccess(context, 'جلسه لغو شد'); await _load(); }
     } catch (e) { if (mounted) ToastService().showError(context, 'لغو جلسه انجام نشد: $e'); }
   }
 
   Future<void> _transition(Map<String, dynamic> row, String action) async {
-    if (!mounted || _loading || _saving) return;
-    final scope = Map<String, int>.of(_scope);
-    if (!_canMutate(scope)) return;
     try {
-      await _dio.post('/api/v1/scheduling/course-meetings/${row['id']}/$action/', queryParameters: scope);
+      await _dio.post('/api/v1/scheduling/course-meetings/${row['id']}/$action/', queryParameters: _scope);
       if (mounted) {
         ToastService().showSuccess(context, action == 'start' ? 'جلسه شروع شد' : 'جلسه پایان یافت');
         await _load();
@@ -390,9 +321,6 @@ class _CoursePlanningTabState extends ConsumerState<CoursePlanningTab> {
   }
 
   Future<void> _editMeeting(Map<String, dynamic> row) async {
-    if (!mounted || _loading || _saving) return;
-    final scope = Map<String, int>.of(_scope);
-    if (!_canMutate(scope)) return;
     final topic = TextEditingController(text: '${row['topic'] ?? ''}');
     final description = TextEditingController(text: '${row['description'] ?? ''}');
     final duration = TextEditingController(text: '${row['duration_minutes'] ?? 60}');
@@ -415,14 +343,14 @@ class _CoursePlanningTabState extends ConsumerState<CoursePlanningTab> {
         actions: [TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('انصراف')), FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('ذخیره'))],
       ),
     ));
-    if (save != true || !_canMutate(scope)) return;
+    if (save != true || !mounted) return;
     final minutes = int.tryParse(duration.text);
     if (topic.text.trim().isEmpty || minutes == null || minutes < 1 || minutes > 600) {
       ToastService().showError(context, 'عنوان و مدت معتبر بین ۱ تا ۶۰۰ دقیقه وارد کنید.');
       return;
     }
     try {
-      await _dio.patch('/api/v1/scheduling/course-meetings/${row['id']}/', queryParameters: scope, data: {
+      await _dio.patch('/api/v1/scheduling/course-meetings/${row['id']}/', queryParameters: _scope, data: {
         'topic': topic.text.trim(), 'description': description.text.trim(),
         'starts_at': starts.toUtc().toIso8601String(), 'duration_minutes': minutes,
       });
@@ -437,7 +365,7 @@ class _CoursePlanningTabState extends ConsumerState<CoursePlanningTab> {
       CoursePlanningActions.manage,
       CoursePlanningActions.suggest,
     ]);
-    final canManage = !_loading && _error == null && _canMutate(_scope);
+    final canManage = ref.canAction(CoursePlanningActions.manage);
     if (!canView) {
       return const Center(child: Text('مجوز برنامه‌ریزی درسی را ندارید'));
     }
@@ -464,16 +392,12 @@ class _CoursePlanningTabState extends ConsumerState<CoursePlanningTab> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(widget.courseId == null ? 'کلاس‌ها و جلسات دوره‌ها' : 'کلاس‌ها و جلسات این دوره', style: AdminText.ts(14, FontWeight.w800, AdminTokens.ink)),
+                        Text('کلاس‌ها و جلسات دوره‌ها', style: AdminText.ts(14, FontWeight.w800, AdminTokens.ink)),
                         const SizedBox(height: 4),
                         Text('دوره‌ها و جلسه‌های این مؤسسه؛ اتاق آنلاین هنگام ورود استاد در محیط اصلی پی‌اچ‌دی روم آماده می‌شود.', style: AdminText.ts(12, FontWeight.w500, AdminTokens.muted)),
                       ],
                     ),
                   ),
-                  if (!widget.dedicated)
-                    IconButton(tooltip: 'فضای مدیریت کلاس‌ها و جلسات',
-                      onPressed: () => context.push('/calendar-scheduling/academics'),
-                      icon: const Icon(Icons.open_in_new)),
                   IconButton(onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh)),
                   if (canManage)
                     PopupMenuButton<String>(
@@ -485,12 +409,12 @@ class _CoursePlanningTabState extends ConsumerState<CoursePlanningTab> {
                       ],
                       child: const Padding(padding: EdgeInsets.all(10), child: Icon(Icons.tune)),
                     ),
-                  if (canManage && _guestOrigin() != null && _visibleOfferings.isNotEmpty)
+                  if (canManage && _guestOrigin() != null && _offerings.isNotEmpty)
                     PopupMenuButton<int>(
                       tooltip: 'پیوند مهمان کلاس',
                       onSelected: (id) => _guestSettings('class', id),
                       itemBuilder: (_) => [
-                        for (final row in _visibleOfferings)
+                        for (final row in _offerings)
                           if (row['status'] == 'published' && int.tryParse('${row['id']}') != null)
                             PopupMenuItem(value: int.parse('${row['id']}'), child: Text('${row['title_fa'] ?? row['id']}')),
                       ],
@@ -506,37 +430,6 @@ class _CoursePlanningTabState extends ConsumerState<CoursePlanningTab> {
               ),
             ),
             const SizedBox(height: 12),
-            if (widget.dedicated && !_loading && _error == null)
-              Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AdminTokens.border)),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('کلاس‌ها و ارائه‌های آموزشی',
-                    style: AdminText.ts(14, FontWeight.w800, AdminTokens.ink)),
-                  if (_visibleOfferings.isEmpty)
-                    const Padding(padding: EdgeInsets.symmetric(vertical: 8),
-                      child: Text('هنوز کلاسی تعریف نشده است.')),
-                  if (_visibleOfferings.isNotEmpty)
-                    ConstrainedBox(constraints: const BoxConstraints(maxHeight: 160),
-                      child: ListView.separated(shrinkWrap: true,
-                        itemCount: _visibleOfferings.length,
-                        separatorBuilder: (_, __) => const Divider(height: 1),
-                        itemBuilder: (_, i) {
-                          final row = _visibleOfferings[i];
-                          return ListTile(
-                            dense: true,
-                            leading: const Icon(Icons.school_outlined),
-                            title: Text('${row['title_fa'] ?? 'کلاس'}'),
-                            subtitle: Text('دوره #${row['course_id'] ?? '—'} · کلاس #${row['id']}'),
-                            trailing: Text(row['status'] == 'published'
-                              ? 'منتشرشده' : 'منتشرنشده'),
-                          );
-                        })),
-                ]),
-              ),
             Expanded(
               child: Container(
                 decoration: BoxDecoration(
@@ -556,13 +449,13 @@ class _CoursePlanningTabState extends ConsumerState<CoursePlanningTab> {
                               ],
                             ),
                           )
-                        : _visibleMeetings.isEmpty
+                        : _meetings.isEmpty
                             ? const Center(child: Text('هنوز جلسه‌ای برای دوره‌های این مؤسسه تعریف نشده است.'))
                             : ListView.separated(
-                                itemCount: _visibleMeetings.length,
+                                itemCount: _meetings.length,
                                 separatorBuilder: (_, __) => const Divider(height: 1),
                                 itemBuilder: (context, index) {
-                                  final row = _visibleMeetings[index];
+                                  final row = _meetings[index];
                                   final start = DateTime.tryParse('${row['starts_at'] ?? ''}')?.toLocal();
                                   final status = switch (row['status']) {
                                     'live' => 'در حال برگزاری',
