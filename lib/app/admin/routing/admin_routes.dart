@@ -1,3 +1,4 @@
+import 'package:smart_admin_app/app/admin/features/online_meetings/pages/academic_sessions_workspace.dart';
 // Stage2 admin routes — path strings unchanged
 import 'package:auth_policy/auth_policy.dart';
 import 'package:flutter/material.dart';
@@ -1509,6 +1510,16 @@ GoRoute(
           ),
 
 GoRoute(
+            path: '/calendar-scheduling/academics',
+            pageBuilder: (context, state) {
+              final courseId = int.tryParse(state.uri.queryParameters['course_id'] ?? '');
+              return NoTransitionPage(
+                child: AcademicSessionsWorkspace(courseId: courseId != null && courseId > 0 ? courseId : null),
+              );
+            },
+          ),
+
+GoRoute(
             path: '/calendar-scheduling/workshops/:id',
             pageBuilder: (context, state) {
               final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
@@ -1577,6 +1588,15 @@ GoRoute(
           ),
 
 // ========== Online meetings (W4-02) ==========
+GoRoute(
+            path: '/online-meetings/academics',
+            redirect: (context, state) => '/calendar-scheduling/academics',
+          ),
+GoRoute(
+            path: '/online-meetings/sessions',
+            redirect: (context, state) => '/calendar-scheduling/academics',
+          ),
+
 GoRoute(
             path: '/online-meetings/join',
             redirect: (context, state) {
