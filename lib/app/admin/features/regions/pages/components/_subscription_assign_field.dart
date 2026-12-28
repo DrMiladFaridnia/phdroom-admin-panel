@@ -17,6 +17,7 @@
  * از «هیچ» جدا نشان دهد.
  */
 
+import 'package:smart_admin_app/app/admin/features/phdroom_homepage/widgets/phdroom_preset_notice.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -555,23 +556,13 @@ class _SubscriptionAssignFieldState extends State<SubscriptionAssignField> {
           ],
         ),
         if (widget.audienceType == 'REGION') ...[
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: OutlinedButton.icon(
-              key: const ValueKey('phdroom-institute-defaults'),
-              onPressed: controller.menusLoading
-                  ? null
-                  : controller.applyPhdRoomDefaults,
-              icon: const Icon(Icons.auto_awesome_outlined, size: 18),
-              label: const Text('پیش‌فرض PhDRoom'),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'منوهای آموزش و مدیر مؤسسه خودکار انتخاب می‌شوند؛ می‌توانید بعداً آنها را ویرایش کنید.',
-            style: TextStyle(
-              fontFamily: 'Vazirmatn', fontSize: 12, color: p.onSurfaceVariant,
-            ),
+          PhdRoomPresetNotice(
+            actionKey: const ValueKey('phdroom-institute-defaults'),
+            title: 'دسترسی‌های آموزشی مؤسسه',
+            description: 'منوهای آموزش و مدیر مؤسسه خودکار انتخاب می‌شوند؛ می‌توانید بعداً آنها را ویرایش کنید.',
+            actionLabel: 'پیش‌فرض PhDRoom',
+            loading: controller.menusLoading,
+            onPressed: controller.menusLoading ? null : controller.applyPhdRoomDefaults,
           ),
           const SizedBox(height: 6),
         ],
