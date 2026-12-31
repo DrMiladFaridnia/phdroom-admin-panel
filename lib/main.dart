@@ -753,7 +753,7 @@ class _AdminRootAppState extends State<AdminRootApp> with WidgetsBindingObserver
         // شروع می‌شود؛ مقیاسِ بیرونِ View فقط نقاشی را کوچک می‌کند و
         // مختصاتِ کلیک را معکوس نمی‌کند.
         return MaterialApp.router(
-          title: brand.name,
+          title: brand.browserTitle,
           debugShowCheckedModeBanner: false,
           routerConfig: AdminAppRoutes.routerConfig,
           scaffoldMessengerKey: AdminAppRoutes.rootScaffoldMessengerKey,
