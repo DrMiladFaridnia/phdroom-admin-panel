@@ -1,0 +1,66 @@
+# PHD-001: public homepage and CMS coverage
+
+Audit source: Forgejo Main snapshots checked out on 2026-12-31. The public
+renderer is `phdroom-portal/PhdRoom-Share.html`; its contract is
+`website/phdroom_home_schema.json` in baharneko-api. The Main registry had
+106 fields. This branch adds 11 validated fields, bringing the proposed total
+to 117. Public plans and summary metrics continue to use the existing
+subscription endpoints.
+
+## Component coverage
+
+| Public component | CMS fields / API | Editing and preview behavior | Boundary |
+| --- | --- | --- | --- |
+| Document metadata | `seo.title`, `seo.description` | Existing controls; real preview applies draft title and meta | No new SEO fields |
+| Brand and header | `brand.image`, `nav.home`, `nav.features`, `nav.tour`, `nav.plans`, `nav.faq`, `nav.login`, `nav.admin` | Existing logo/text controls; mapped visible pieces are clickable | Existing login destinations remain fixed |
+| Hero carousel | `hero.N.label`, `hero.N.title1`, `hero.N.title2`, `hero.N.description`, `hero.N.image`, N=0..4; `hero.order` | Five existing slides stay editable and can be reordered; preview uses the same carousel renderer | Five slots remain fixed; animation style is code-defined |
+| Hero CTAs | `hero.start`, `hero.start.url`, `hero.watch`, `hero.watch.url` | Labels and internal target anchors are editable; preview link-test mode lets the owner try them | Targets are restricted to known same-page anchors |
+| Features/demo | `features.title.first`, `features.title.second`, `features.kicker`, `features.description`, `features.demo`, `features.demo.url` | Existing controls; click selection and immediate draft preview | Simulator content and animation remain the existing demo |
+| Metrics | `metrics.caption`, `metrics.mode`, `metrics.fallback.enrollments`, `metrics.fallback.meetings`, `metrics.fallback.courses`, `metrics.fallback.institutions`; live source `/api/v1/subscriptions/public/summary/` | Owner sees active mode and source; configured fallback values show when live values are invalid/unavailable | Defaults are zero and used only as labeled fallback, never represented as live data |
+| Platform tour | Heading `tour.title.first`, `tour.title.second`, `tour.kicker`, `tour.tip`; five records of `tour.N.title`, `description`, `short`, `desktop_image`, `mobile_image` | Existing fields update the same tour choices and screenshots; mapped text/image selection | Five records remain fixed |
+| Plans/comparison | `plans.title.first`, `plans.title.second`, `plans.kicker`, `plans.caption`, `plans.compare`; public catalog endpoint | Headings and explanatory copy remain editable; preview uses current catalog rendering | Plan items, prices, purchase CTA, source, and purchase flow are unchanged |
+| FAQ | `faq.title.first`, `faq.title.second`, `faq.kicker`, `faq.N.question`, `faq.N.answer`, N=1..5 | Existing question/answer controls; click selection and immediate preview | Five existing slots remain |
+| Closing section/footer | `gate.title.first`, `gate.title.second`, `gate.kicker`, `gate.description`, `gate.cta`, `gate.cta.url`, `gate.image`, `footer.label`, `footer.top`, `footer.top.url` | Existing image/text controls; safe CTA target and preview link test | Only approved internal anchors are accepted |
+| Login/APK dialog | `login.title`, `login.description`, `login.client`, `login.admin`, `login.client.unavailable`, `login.client.download`, `login.admin.unavailable`, `login.admin.download` | Existing controls remain; APK links continue to come from the release manifest | Authentication and manifest destinations remain fixed |
+
+## Field inventory
+
+| Group | Count |
+| --- | ---: |
+| Metadata and header | 10 |
+| Button labels and safe destinations | 10 |
+| Hero slide content and order | 26 |
+| Features/demo | 4 |
+| Metrics caption, mode, and four fallback values | 6 |
+| Tour heading and five records | 29 |
+| Plan headings | 5 |
+| FAQ heading and five pairs | 13 |
+| Closing/footer | 6 |
+| Login and APK dialog | 8 |
+| **Total** | **117** |
+
+## Preview protocol and compatibility
+
+The Admin embeds the existing public renderer. For local use the portal must be
+served on loopback port 18108 or supplied through
+`PHDROOM_HOMEPAGE_PREVIEW_URL`; hosted Admin defaults to `https://phdroom.ir/`.
+Draft fields travel from the owner's editor browser to the iframe and are never
+written by the renderer. The iframe accepts editor messages only for HTTPS
+`admin.phdroom.ir` or an HTTP loopback origin; the parent checks both the
+iframe window and exact renderer origin. CTA values are limited by both client
+and server validation to internal anchors.
+
+The API merges new defaults into legacy drafts and published snapshots when
+reading, saving, publishing, or rolling back. It validates slide order as a
+complete permutation, metric mode and nonnegative integer fallback values, and
+the CTA target allowlist. No database migration is needed because the existing
+content is stored as JSON.
+
+Focused checks run: portal CMS Node check, inline JavaScript syntax check,
+schema JSON/count check, API validator checks for valid/invalid slide order,
+CTA targets and metric values, and Python AST parsing. Flutter preview adapter
+analysis passed. Full editor analysis and Django database tests were not
+completed because the dependency cache was unavailable. Owner/staff permission
+tests, save/publish/history round-trip, local integrated browser checks and
+owner visual acceptance across viewport sizes remain unverified. No production
+behavior is claimed.

@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:smart_admin_app/shared/_host/app/services/api_client.dart';
+import 'homepage_preview.dart';
 
 /// The backend is the source of truth for the field registry and the owner's
 /// global role. This editor never publishes changes implicitly.
@@ -30,6 +31,7 @@ class _PhdRoomHomepageEditorState extends State<PhdRoomHomepageEditor> {
   bool _hasDraft = false;
   String? _error;
   String? _group;
+  String? _selectedKey;
   bool get _dirty => _fields.entries.any((e) => _persisted[e.key] != e.value);
 
   @override
@@ -212,6 +214,47 @@ class _PhdRoomHomepageEditorState extends State<PhdRoomHomepageEditor> {
   Widget _field(String key, Map<String, dynamic> spec) {
     final label = spec['label'] as String;
     final value = _fields[key] ?? '';
+    if (key == 'hero.order') {
+      final order = _heroOrder();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(label, style: Theme.of(context).textTheme.titleMedium),
+          ),
+          for (var position = 0; position < order.length; position++)
+            Card(
+              child: ListTile(
+                leading: CircleAvatar(child: Text('\${position + 1}')),
+                title: Text(
+                  _fields['hero.\${order[position]}.label'] ??
+                      'اسلاید \${order[position] + 1}',
+                ),
+                trailing: Wrap(
+                  spacing: 0,
+                  children: [
+                    IconButton(
+                      tooltip: 'انتقال به بالا',
+                      onPressed: _busy || position == 0
+                          ? null
+                          : () => _moveHero(order[position], -1),
+                      icon: const Icon(Icons.arrow_upward),
+                    ),
+                    IconButton(
+                      tooltip: 'انتقال به پایین',
+                      onPressed: _busy || position == order.length - 1
+                          ? null
+                          : () => _moveHero(order[position], 1),
+                      icon: const Icon(Icons.arrow_downward),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      );
+    }
     if (spec['kind'] == 'image') {
       return Padding(
         padding: const EdgeInsets.only(bottom: 18),
@@ -238,27 +281,47 @@ class _PhdRoomHomepageEditorState extends State<PhdRoomHomepageEditor> {
     );
   }
 
-  Widget _preview(List<MapEntry<String, Map<String, dynamic>>> entries) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('پیش‌نمایش محتوای این بخش', style: Theme.of(context).textTheme.titleLarge),
-        const Text('پیش‌نمایش متن و تصویر پیش‌نویس، بدون انتشار روی سایت'),
-        const Divider(),
-        for (final entry in entries) ...[
-          Text(entry.value['label'] as String, style: Theme.of(context).textTheme.labelSmall),
-          if (entry.value['kind'] == 'image') _image(_fields[entry.key] ?? '')
-          else Text(_fields[entry.key] ?? '', style: Theme.of(context).textTheme.bodyLarge),
-          const SizedBox(height: 12),
-        ],
-      ]),
-    ),
-  );
+  void _selectField(String key) {
+    final spec = _schema[key];
+    if (spec == null) return;
+    setState(() {
+      _group = spec['group'] as String;
+      _selectedKey = key;
+    });
+  }
+
+  List<int> _heroOrder() {
+    final parsed = (_fields['hero.order'] ?? '0,1,2,3,4')
+        .split(',')
+        .map(int.tryParse)
+        .toList();
+    if (parsed.length != 5 || parsed.any((item) => item == null)) {
+      return [0, 1, 2, 3, 4];
+    }
+    final order = parsed.cast<int>();
+    return order.toSet().length == 5 && order.every((item) => item >= 0 && item < 5)
+        ? order
+        : [0, 1, 2, 3, 4];
+  }
+
+  void _moveHero(int slide, int step) {
+    final order = _heroOrder();
+    final position = order.indexOf(slide);
+    final destination = (position + step).clamp(0, order.length - 1) as int;
+    if (position == destination) return;
+    order.removeAt(position);
+    order.insert(destination, slide);
+    setState(() {
+      _fields['hero.order'] = order.join(',');
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final groups = _schema.values.map((e) => e['group'] as String).toSet();
-    final entries = _schema.entries.where((e) => e.value['group'] == _group).toList();
+    final entries = _schema.entries.where((e) =>
+      e.value['group'] == _group &&
+      (_selectedKey == null || e.key == _selectedKey)).toList();
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -288,18 +351,38 @@ class _PhdRoomHomepageEditorState extends State<PhdRoomHomepageEditor> {
                 const SizedBox(height: 16),
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   for (final group in groups) ChoiceChip(label: Text(group),
-                    selected: _group == group, onSelected: _busy ? null : (_) => setState(() => _group = group)),
+                    selected: _group == group, onSelected: _busy ? null : (_) => setState(() {
+                      _group = group;
+                      _selectedKey = null;
+                    })),
                 ]),
+                if (_selectedKey != null)
+                  Align(alignment: Alignment.centerRight, child: TextButton.icon(
+                    onPressed: () => setState(() => _selectedKey = null),
+                    icon: const Icon(Icons.arrow_back),
+                    label: const Text('نمایش همهٔ کنترل‌های این بخش'),
+                  )),
                 const SizedBox(height: 20),
                 LayoutBuilder(builder: (context, constraints) {
                   final editor = Column(children: [
                     for (final entry in entries) _field(entry.key, entry.value),
                   ]);
-                  final preview = _preview(entries);
+                  final preview = SizedBox(
+                    height: 650,
+                    child: HomepagePreview(fields: _fields, onSelect: _selectField),
+                  );
                   return constraints.maxWidth >= 900
                     ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Expanded(child: editor), const SizedBox(width: 24), Expanded(child: preview)])
-                    : Column(children: [editor, preview]);
+                      Expanded(flex: 2, child: Card(child: Padding(
+                        padding: const EdgeInsets.all(16), child: editor))),
+                      const SizedBox(width: 16),
+                      Expanded(flex: 3, child: Card(child: preview)),
+                    ])
+                    : Column(children: [
+                      Card(child: preview),
+                      const SizedBox(height: 16),
+                      Card(child: Padding(padding: const EdgeInsets.all(16), child: editor)),
+                    ]);
                 }),
                 const Divider(),
                 Text('تاریخچهٔ انتشار', style: Theme.of(context).textTheme.titleLarge),
