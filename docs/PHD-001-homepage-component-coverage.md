@@ -3,8 +3,8 @@
 Audit source: Forgejo Main snapshots checked out on 2026-12-31. The public
 renderer is `phdroom-portal/PhdRoom-Share.html`; its contract is
 `website/phdroom_home_schema.json` in baharneko-api. The Main registry had
-106 fields. This branch adds 19 validated fields, bringing the proposed total
-to 125. Public plans and summary metrics continue to use the existing
+106 fields. This branch adds 21 validated fields, bringing the proposed total
+to 127. Public plans and summary metrics continue to use the existing
 subscription endpoints.
 
 ## Component coverage
@@ -17,9 +17,9 @@ subscription endpoints.
 | Hero CTAs | `hero.start`, `hero.start.url`, `hero.watch`, `hero.watch.url` | Labels and internal target anchors are editable; preview link-test mode lets the owner try them | Targets are restricted to known same-page anchors |
 | Features/demo | `features.title.first`, `features.title.second`, `features.kicker`, `features.description`, `features.demo`, `features.demo.url` | Existing controls; click selection and immediate draft preview | Simulator content and animation remain the existing demo |
 | Metrics | `metrics.caption`, `metrics.mode`, `metrics.fallback.enrollments`, `metrics.fallback.meetings`, `metrics.fallback.courses`, `metrics.fallback.institutions`; live source `/api/v1/subscriptions/public/summary/` | Owner sees active mode and source; configured fallback values show when live values are invalid/unavailable | Defaults are zero and used only as labeled fallback, never represented as live data |
-| Platform tour | Heading `tour.title.first`, `tour.title.second`, `tour.kicker`, `tour.tip`; five records of `tour.N.title`, `description`, `short`, `desktop_image`, `mobile_image` | Existing fields update the same tour choices and screenshots; mapped text/image selection | Five records remain fixed |
+| Platform tour | Heading `tour.title.first`, `tour.title.second`, `tour.kicker`, `tour.tip`; five records of `tour.N.title`, `description`, `short`, `desktop_image`, `mobile_image`; `tour.order` | Existing slots can be reordered, hidden, and restored; preview uses the same ordered visible choices/screenshots | At most five existing records; no new record beyond the model |
 | Plans/comparison | `plans.title.first`, `plans.title.second`, `plans.kicker`, `plans.caption`, `plans.compare`; public catalog endpoint | Headings and explanatory copy remain editable; preview uses current catalog rendering | Plan items, prices, purchase CTA, source, and purchase flow are unchanged |
-| FAQ | `faq.title.first`, `faq.title.second`, `faq.kicker`, `faq.N.question`, `faq.N.answer`, N=1..5 | Existing question/answer controls; click selection and immediate preview | Five existing slots remain |
+| FAQ | `faq.title.first`, `faq.title.second`, `faq.kicker`, `faq.N.question`, `faq.N.answer`, N=1..5; `faq.order` | Existing question/answer slots can be reordered, hidden, and restored in preview | At most five existing records; no new record beyond the model |
 | Closing section/footer | `gate.title.first`, `gate.title.second`, `gate.kicker`, `gate.description`, `gate.cta`, `gate.cta.url`, `gate.image`, `footer.label`, `footer.top`, `footer.top.url` | Existing image/text controls; safe CTA target and preview link test | Only approved internal anchors are accepted |
 | Login/APK dialog | `login.title`, `login.description`, `login.client`, `login.admin`, `login.client.unavailable`, `login.client.download`, `login.admin.unavailable`, `login.admin.download` | Existing controls remain; APK links continue to come from the release manifest | Authentication and manifest destinations remain fixed |
 
@@ -32,12 +32,12 @@ subscription endpoints.
 | Hero slide content, order, animation, transition, and accent controls | 34 |
 | Features/demo | 4 |
 | Metrics caption, mode, and four fallback values | 6 |
-| Tour heading and five records | 29 |
+| Tour heading, five records, and order control | 30 |
 | Plan headings | 5 |
-| FAQ heading and five pairs | 13 |
+| FAQ heading, five pairs, and order control | 14 |
 | Closing/footer | 6 |
 | Login and APK dialog | 8 |
-| **Total** | **125** |
+| **Total** | **127** |
 
 ## Preview protocol and compatibility
 
@@ -50,7 +50,7 @@ written by the renderer. The iframe accepts editor messages only for HTTPS
 iframe window and exact renderer origin. CTA values are limited by both client
 and server validation to internal anchors.
 
-The API accepts one to five unique hero slot identifiers in order, validates accent colors and transition modes, and merges new defaults into legacy drafts and published snapshots when
+The API accepts one to five unique hero, tour, and FAQ slot identifiers in order, validates accent colors and transition modes, and merges new defaults into legacy drafts and published snapshots when
 reading, saving, publishing, or rolling back. It validates a nonempty unique subset/order of the five existing slide slots,
 metric mode and nonnegative integer fallback values, the CTA target allowlist,
 and animation interval/mode. No database migration is needed because the existing
@@ -58,7 +58,7 @@ content is stored as JSON.
 
 Focused checks run: portal bridge/revision, order subset, default reset, metric
 race/fallback, and public-path Node checks; inline JavaScript syntax check;
-schema JSON/count check; API validator checks for valid/invalid slide subsets,
+schema JSON/count check; API validator checks for valid/invalid hero/tour/FAQ subsets,
 CTA targets, colors, transitions, and metric values; Python AST parsing. The
 Flutter preview adapter analysis passed. Full editor analysis could not verify
 imports and dependent code because the local Flutter cache lacks Dio and

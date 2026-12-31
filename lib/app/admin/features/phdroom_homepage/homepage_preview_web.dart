@@ -93,7 +93,8 @@ class _HomepagePreviewState extends State<HomepagePreview> {
       _handshakeStarted = true;
       _ready = true;
       _sendFields(full: true);
-    } else if (data['action'] == 'ack' && data['revision'] == _pendingRevision) {
+    } else if (data['action'] == 'ack' &&
+        data['revision'] == _pendingRevision) {
       _pendingRevision = null;
       _linkTest(_linkTesting);
       _sendFields();

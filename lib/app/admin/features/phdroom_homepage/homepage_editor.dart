@@ -283,8 +283,14 @@ class _PhdRoomHomepageEditorState extends State<PhdRoomHomepageEditor> {
         'fallback': 'مقادیر پیش‌فرض',
       });
     }
-    if (key == 'hero.order') {
-      final order = _heroOrder();
+    if (key == 'hero.order' || key == 'tour.order' || key == 'faq.order') {
+      final order = _orderSlots(key);
+      final first = key == 'faq.order' ? 1 : 0;
+      final nameFor = key == 'hero.order'
+          ? (int slot) => _fields['hero.$slot.label'] ?? 'اسلاید ${slot + 1}'
+          : key == 'tour.order'
+          ? (int slot) => _fields['tour.$slot.title'] ?? 'بخش ${slot + 1}'
+          : (int slot) => _fields['faq.$slot.question'] ?? 'پرسش $slot';
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -296,10 +302,7 @@ class _PhdRoomHomepageEditorState extends State<PhdRoomHomepageEditor> {
             Card(
               child: ListTile(
                 leading: CircleAvatar(child: Text('${position + 1}')),
-                title: Text(
-                  _fields['hero.${order[position]}.label'] ??
-                      'اسلاید ${order[position] + 1}',
-                ),
+                title: Text(nameFor(order[position])),
                 trailing: Wrap(
                   spacing: 0,
                   children: [
@@ -307,35 +310,37 @@ class _PhdRoomHomepageEditorState extends State<PhdRoomHomepageEditor> {
                       tooltip: 'انتقال به بالا',
                       onPressed: _busy || position == 0
                           ? null
-                          : () => _moveHero(order[position], -1),
+                          : () => _moveOrder(key, order[position], -1),
                       icon: const Icon(Icons.arrow_upward),
                     ),
                     IconButton(
                       tooltip: 'انتقال به پایین',
                       onPressed: _busy || position == order.length - 1
                           ? null
-                          : () => _moveHero(order[position], 1),
+                          : () => _moveOrder(key, order[position], 1),
                       icon: const Icon(Icons.arrow_downward),
                     ),
                     IconButton(
                       tooltip: 'حذف از نمایش',
                       onPressed: _busy || order.length == 1
                           ? null
-                          : () => _setHeroVisible(order[position], false),
+                          : () => _setOrderVisible(key, order[position], false),
                       icon: const Icon(Icons.remove_circle_outline),
                     ),
                   ],
                 ),
               ),
             ),
-          for (var slide = 0; slide < 5; slide++)
+          for (var slide = first; slide < first + 5; slide++)
             if (!order.contains(slide))
               ListTile(
-                title: Text(_fields['hero.$slide.label'] ?? 'اسلاید ${slide + 1}'),
+                title: Text(nameFor(slide)),
                 subtitle: const Text('در پیش‌نمایش پنهان است'),
                 trailing: IconButton(
                   tooltip: 'افزودن به نمایش',
-                  onPressed: _busy ? null : () => _setHeroVisible(slide, true),
+                  onPressed: _busy
+                      ? null
+                      : () => _setOrderVisible(key, slide, true),
                   icon: const Icon(Icons.add_circle_outline),
                 ),
               ),
@@ -405,43 +410,43 @@ class _PhdRoomHomepageEditorState extends State<PhdRoomHomepageEditor> {
     });
   }
 
-  List<int> _heroOrder() {
-    final parsed = (_fields['hero.order'] ?? '0,1,2,3,4')
+  List<int> _orderSlots(String key) {
+    final first = key == 'faq.order' ? 1 : 0;
+    final fallback = List<int>.generate(5, (index) => first + index);
+    final parsed = (_fields[key] ?? fallback.join(','))
         .split(',')
         .map(int.tryParse)
         .toList();
     if (parsed.isEmpty ||
         parsed.length > 5 ||
         parsed.any((item) => item == null)) {
-      return [0, 1, 2, 3, 4];
+      return fallback;
     }
     final order = parsed.cast<int>();
     return order.toSet().length == order.length &&
-            order.every((item) => item >= 0 && item < 5)
+            order.every((item) => item >= first && item < first + 5)
         ? order
-        : [0, 1, 2, 3, 4];
+        : fallback;
   }
 
-  void _setHeroVisible(int slide, bool visible) {
-    final order = _heroOrder();
-    if (visible && !order.contains(slide)) {
-      order.add(slide);
+  void _setOrderVisible(String key, int slot, bool visible) {
+    final order = _orderSlots(key);
+    if (visible && !order.contains(slot)) {
+      order.add(slot);
     } else if (!visible && order.length > 1) {
-      order.remove(slide);
+      order.remove(slot);
     }
-    setState(() => _fields['hero.order'] = order.join(','));
+    setState(() => _fields[key] = order.join(','));
   }
 
-  void _moveHero(int slide, int step) {
-    final order = _heroOrder();
-    final position = order.indexOf(slide);
+  void _moveOrder(String key, int slot, int step) {
+    final order = _orderSlots(key);
+    final position = order.indexOf(slot);
     final destination = (position + step).clamp(0, order.length - 1);
     if (position == destination) return;
     order.removeAt(position);
-    order.insert(destination, slide);
-    setState(() {
-      _fields['hero.order'] = order.join(',');
-    });
+    order.insert(destination, slot);
+    setState(() => _fields[key] = order.join(','));
   }
 
   Widget _accentField(String key, String label, String value) {
