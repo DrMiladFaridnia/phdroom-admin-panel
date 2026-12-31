@@ -37,9 +37,11 @@
     (function () {
       var lang = (navigator.language || 'fa').toLowerCase();
       var isFa = lang.indexOf('fa') === 0;
-      document.title = 'PhdRoom';
+      var host = window.location.hostname.toLowerCase().replace(/\.$/, '');
+      var title = host === 'admin.phdroom.ir' ? 'PhDRoom' : 'PhdRoom';
+      document.title = title;
       var apple = document.querySelector('meta[name="apple-mobile-web-app-title"]');
-      if (apple) apple.setAttribute('content', 'PhdRoom');
+      if (apple) apple.setAttribute('content', title);
     })();
   </script>
   <script src="flutter_bootstrap.js" async></script>

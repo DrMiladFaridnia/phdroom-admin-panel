@@ -31,6 +31,10 @@ class BrandProvider extends ChangeNotifier {
   bool _loadingPublic = false;
 
   String get name => _name;
+  String get browserTitle => resolveBrowserTabTitle(
+        host: kIsWeb ? Uri.base.host : '',
+        brandName: _name,
+      );
   String? get logoUrl => _logoUrl;
   String? get primaryColor => _primaryColor;
   int get centerId => _centerId;
@@ -232,7 +236,7 @@ class BrandProvider extends ChangeNotifier {
 
   void _pushChrome() {
     applyWebBrandChrome(
-      title: _name,
+      title: browserTitle,
       faviconUrl: hasNetworkLogo ? _logoUrl : null,
     );
     // عنوان سوئیچر اپ (اندروید/iOS) — روی وب بی‌اثر است.
