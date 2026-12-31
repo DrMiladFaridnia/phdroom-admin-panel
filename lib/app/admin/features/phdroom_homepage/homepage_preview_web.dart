@@ -107,24 +107,23 @@ class _HomepagePreviewState extends State<HomepagePreview> {
     if (fields.isEmpty) return;
     _lastFields = Map<String, String>.from(widget.fields);
     _frame.contentWindow?.postMessage(
-      jsonDecode(jsonEncode({
-        'type': 'phdroom-homepage-editor',
-        'action': 'set-fields',
-        'fields': fields,
-      })),
+      jsonDecode(
+        jsonEncode({
+          'type': 'phdroom-homepage-editor',
+          'action': 'set-fields',
+          'fields': fields,
+        }),
+      ),
       _origin,
     );
   }
 
   void _linkTest(bool enabled) {
-    _frame.contentWindow?.postMessage(
-      {
-        'type': 'phdroom-homepage-editor',
-        'action': 'link-test',
-        'enabled': enabled,
-      },
-      _origin,
-    );
+    _frame.contentWindow?.postMessage({
+      'type': 'phdroom-homepage-editor',
+      'action': 'link-test',
+      'enabled': enabled,
+    }, _origin);
   }
 
   @override
@@ -175,7 +174,9 @@ class _HomepagePreviewState extends State<HomepagePreview> {
                   context: context,
                   builder: (context) => AlertDialog(
                     title: const Text('آزمودن پیوندها'),
-                    content: const Text('حالت آزمودن لینک‌ها یک بار برای پیش‌نمایش فعال است.'),
+                    content: const Text(
+                      'حالت آزمودن لینک‌ها یک بار برای پیش‌نمایش فعال است.',
+                    ),
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.pop(context, false),
@@ -193,7 +194,9 @@ class _HomepagePreviewState extends State<HomepagePreview> {
                   _linkTest(enabled);
                 }
               },
-              icon: Icon(_linkTesting ? Icons.edit_outlined : Icons.open_in_new),
+              icon: Icon(
+                _linkTesting ? Icons.edit_outlined : Icons.open_in_new,
+              ),
             ),
           ],
         ),

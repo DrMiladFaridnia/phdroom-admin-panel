@@ -92,7 +92,10 @@ class _PhdRoomHomepageEditorState extends State<PhdRoomHomepageEditor> {
 
   Future<void> _perform(Future<void> Function() task) async {
     if (_busy) return;
-    setState(() { _busy = true; _error = null; });
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     try {
       await task();
     } catch (error) {
@@ -123,9 +126,10 @@ class _PhdRoomHomepageEditorState extends State<PhdRoomHomepageEditor> {
     }
     if (text.isNotEmpty) batches.insert(0, text);
     for (final batch in batches) {
-      final response = await _api.post(_url, data: {
-        'operation': 'save', 'version': _version, 'changes': batch,
-      });
+      final response = await _api.post(
+        _url,
+        data: {'operation': 'save', 'version': _version, 'changes': batch},
+      );
       if (!mounted) return;
       setState(() => _accept(response.data, replace: false));
     }
@@ -139,18 +143,34 @@ class _PhdRoomHomepageEditorState extends State<PhdRoomHomepageEditor> {
       await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: Text(title), content: Text(detail),
+          title: Text(title),
+          content: Text(detail),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('انصراف')),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('تأیید')),
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('انصراف'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('تأیید'),
+            ),
           ],
         ),
-      ) ?? false;
+      ) ??
+      false;
 
   Future<void> _publish() async {
-    if (!await _confirm('انتشار صفحهٔ اصلی', 'این پیش‌نویس جایگزین محتوای عمومی سایت خواهد شد. ادامه می‌دهید؟') || !mounted) return;
+    if (!await _confirm(
+          'انتشار صفحهٔ اصلی',
+          'این پیش‌نویس جایگزین محتوای عمومی سایت خواهد شد. ادامه می‌دهید؟',
+        ) ||
+        !mounted)
+      return;
     await _perform(() async {
-      final response = await _api.post(_url, data: {'operation': 'publish', 'version': _version});
+      final response = await _api.post(
+        _url,
+        data: {'operation': 'publish', 'version': _version},
+      );
       if (!mounted) return;
       setState(() => _accept(response.data));
       _toast('نسخهٔ جدید منتشر شد.');
@@ -158,11 +178,21 @@ class _PhdRoomHomepageEditorState extends State<PhdRoomHomepageEditor> {
   }
 
   Future<void> _rollback(int version) async {
-    if (!await _confirm('بازگشت به نسخهٔ $version', 'محتوای این نسخه به صورت یک انتشار جدید ثبت خواهد شد و پیش‌نویس فعلی جایگزین می‌شود.') || !mounted) return;
+    if (!await _confirm(
+          'بازگشت به نسخهٔ $version',
+          'محتوای این نسخه به صورت یک انتشار جدید ثبت خواهد شد و پیش‌نویس فعلی جایگزین می‌شود.',
+        ) ||
+        !mounted)
+      return;
     await _perform(() async {
-      final response = await _api.post(_url, data: {
-        'operation': 'rollback', 'version': _version, 'target_version': version,
-      });
+      final response = await _api.post(
+        _url,
+        data: {
+          'operation': 'rollback',
+          'version': _version,
+          'target_version': version,
+        },
+      );
       if (!mounted) return;
       setState(() => _accept(response.data));
       _toast('نسخهٔ پیشین دوباره منتشر شد.');
@@ -172,17 +202,27 @@ class _PhdRoomHomepageEditorState extends State<PhdRoomHomepageEditor> {
   Future<void> _pick(String key) async {
     try {
       final file = await ImagePicker().pickImage(
-        source: ImageSource.gallery, maxWidth: 1600, maxHeight: 1600,
+        source: ImageSource.gallery,
+        maxWidth: 1600,
+        maxHeight: 1600,
         imageQuality: 82,
       );
       if (file == null) return;
       final bytes = await file.readAsBytes();
       final format = _imageFormat(bytes);
-      if (format == null) throw const FormatException('فقط PNG، JPEG و WebP پذیرفته می‌شود');
+      if (format == null)
+        throw const FormatException('فقط PNG، JPEG و WebP پذیرفته می‌شود');
       final value = 'data:image/$format;base64,${base64Encode(bytes)}';
       final limit = _schema[key]!['max_length'] as int;
-      if (value.length > limit) throw const FormatException('تصویر بزرگ است؛ تصویر کوچک‌تری انتخاب کنید.');
-      if (mounted) setState(() { _fields[key] = value; _error = null; });
+      if (value.length > limit)
+        throw const FormatException(
+          'تصویر بزرگ است؛ تصویر کوچک‌تری انتخاب کنید.',
+        );
+      if (mounted)
+        setState(() {
+          _fields[key] = value;
+          _error = null;
+        });
     } catch (error) {
       if (mounted) setState(() => _error = _message(error));
     }
@@ -191,20 +231,31 @@ class _PhdRoomHomepageEditorState extends State<PhdRoomHomepageEditor> {
   String? _imageFormat(Uint8List bytes) {
     if (bytes.length < 12) return null;
     if (bytes[0] == 0xff && bytes[1] == 0xd8 && bytes[2] == 0xff) return 'jpeg';
-    if (bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4e && bytes[3] == 0x47) return 'png';
+    if (bytes[0] == 0x89 &&
+        bytes[1] == 0x50 &&
+        bytes[2] == 0x4e &&
+        bytes[3] == 0x47)
+      return 'png';
     if (String.fromCharCodes(bytes.take(4)) == 'RIFF' &&
-        String.fromCharCodes(bytes.skip(8).take(4)) == 'WEBP') return 'webp';
+        String.fromCharCodes(bytes.skip(8).take(4)) == 'WEBP')
+      return 'webp';
     return null;
   }
 
   Widget _image(String value) {
-    if (value.isEmpty) return const Text('تصویر اصلی طراحی سایت استفاده می‌شود.');
+    if (value.isEmpty)
+      return const Text('تصویر اصلی طراحی سایت استفاده می‌شود.');
     try {
       return ClipRRect(
         borderRadius: BorderRadius.circular(8),
-        child: Image.memory(base64Decode(value.split(',').last),
-          height: 160, width: double.infinity, fit: BoxFit.contain,
-          errorBuilder: (_, __, ___) => const Text('پیش‌نمایش تصویر ممکن نیست.')),
+        child: Image.memory(
+          base64Decode(value.split(',').last),
+          height: 160,
+          width: double.infinity,
+          fit: BoxFit.contain,
+          errorBuilder: (_, __, ___) =>
+              const Text('پیش‌نمایش تصویر ممکن نیست.'),
+        ),
       );
     } catch (_) {
       return const Text('پیش‌نمایش تصویر ممکن نیست.');
@@ -214,6 +265,18 @@ class _PhdRoomHomepageEditorState extends State<PhdRoomHomepageEditor> {
   Widget _field(String key, Map<String, dynamic> spec) {
     final label = spec['label'] as String;
     final value = _fields[key] ?? '';
+    if (key == 'hero.animation.mode') {
+      return _choiceField(key, label, const {
+        'automatic': 'چرخش خودکار',
+        'paused': 'مکث',
+      });
+    }
+    if (key == 'metrics.mode') {
+      return _choiceField(key, label, const {
+        'live': 'دادهٔ زنده',
+        'fallback': 'مقادیر پیش‌فرض',
+      });
+    }
     if (key == 'hero.order') {
       final order = _heroOrder();
       return Column(
@@ -226,10 +289,10 @@ class _PhdRoomHomepageEditorState extends State<PhdRoomHomepageEditor> {
           for (var position = 0; position < order.length; position++)
             Card(
               child: ListTile(
-                leading: CircleAvatar(child: Text('\${position + 1}')),
+                leading: CircleAvatar(child: Text('${position + 1}')),
                 title: Text(
-                  _fields['hero.\${order[position]}.label'] ??
-                      'اسلاید \${order[position] + 1}',
+                  _fields['hero.${order[position]}.label'] ??
+                      'اسلاید ${order[position] + 1}',
                 ),
                 trailing: Wrap(
                   spacing: 0,
@@ -258,24 +321,49 @@ class _PhdRoomHomepageEditorState extends State<PhdRoomHomepageEditor> {
     if (spec['kind'] == 'image') {
       return Padding(
         padding: const EdgeInsets.only(bottom: 18),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label), const SizedBox(height: 8), _image(value),
-          Wrap(spacing: 8, children: [
-            OutlinedButton.icon(onPressed: _busy ? null : () => _pick(key),
-              icon: const Icon(Icons.image_outlined), label: const Text('انتخاب تصویر')),
-            TextButton(onPressed: _busy || value.isEmpty ? null : () => setState(() => _fields[key] = ''),
-              child: const Text('بازگشت به تصویر اصلی')),
-          ]),
-        ]),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label),
+            const SizedBox(height: 8),
+            _image(value),
+            Wrap(
+              spacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : () => _pick(key),
+                  icon: const Icon(Icons.image_outlined),
+                  label: const Text('انتخاب تصویر'),
+                ),
+                TextButton(
+                  onPressed: _busy || value.isEmpty
+                      ? null
+                      : () => setState(() => _fields[key] = ''),
+                  child: const Text('بازگشت به تصویر اصلی'),
+                ),
+              ],
+            ),
+          ],
+        ),
       );
     }
     final limit = spec['max_length'] as int;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: TextFormField(
-        key: ValueKey('$key-$_generation'), enabled: !_busy,
-        initialValue: value, maxLength: limit, maxLines: limit > 200 ? 4 : 1,
-        decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
+        key: ValueKey('$key-$_generation'),
+        enabled: !_busy,
+        keyboardType:
+            key == 'hero.interval_ms' || key.startsWith('metrics.fallback.')
+            ? TextInputType.number
+            : TextInputType.text,
+        initialValue: value,
+        maxLength: limit,
+        maxLines: limit > 200 ? 4 : 1,
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+        ),
         onChanged: (value) => setState(() => _fields[key] = value),
       ),
     );
@@ -299,7 +387,8 @@ class _PhdRoomHomepageEditorState extends State<PhdRoomHomepageEditor> {
       return [0, 1, 2, 3, 4];
     }
     final order = parsed.cast<int>();
-    return order.toSet().length == 5 && order.every((item) => item >= 0 && item < 5)
+    return order.toSet().length == 5 &&
+            order.every((item) => item >= 0 && item < 5)
         ? order
         : [0, 1, 2, 3, 4];
   }
@@ -316,12 +405,42 @@ class _PhdRoomHomepageEditorState extends State<PhdRoomHomepageEditor> {
     });
   }
 
+  Widget _choiceField(String key, String label, Map<String, String> choices) {
+    final value = _fields[key] ?? choices.keys.first;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(label, style: Theme.of(context).textTheme.titleMedium),
+          ),
+          SegmentedButton<String>(
+            segments: [
+              for (final entry in choices.entries)
+                ButtonSegment(value: entry.key, label: Text(entry.value)),
+            ],
+            selected: {choices.containsKey(value) ? value : choices.keys.first},
+            onSelectionChanged: _busy
+                ? null
+                : (selected) => setState(() => _fields[key] = selected.first),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final groups = _schema.values.map((e) => e['group'] as String).toSet();
-    final entries = _schema.entries.where((e) =>
-      e.value['group'] == _group &&
-      (_selectedKey == null || e.key == _selectedKey)).toList();
+    final entries = _schema.entries
+        .where(
+          (e) =>
+              e.value['group'] == _group &&
+              (_selectedKey == null || e.key == _selectedKey),
+        )
+        .toList();
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -329,69 +448,161 @@ class _PhdRoomHomepageEditorState extends State<PhdRoomHomepageEditor> {
           child: ListView(
             padding: const EdgeInsets.all(24),
             children: [
-              Text('مدیریت صفحه اصلی پی‌اچ‌دی روم', style: Theme.of(context).textTheme.headlineSmall),
+              Text(
+                'مدیریت صفحه اصلی پی‌اچ‌دی روم',
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
               const SizedBox(height: 8),
-              Text('نسخهٔ منتشرشده: $_published  |  ${_dirty ? "تغییرات ذخیره‌نشده" : _hasDraft ? "پیش‌نویس منتشرنشده" : "بدون تغییر منتشرنشده"}'),
+              Text(
+                'نسخهٔ منتشرشده: $_published  |  ${_dirty
+                    ? "تغییرات ذخیره‌نشده"
+                    : _hasDraft
+                    ? "پیش‌نویس منتشرنشده"
+                    : "بدون تغییر منتشرنشده"}',
+              ),
               const SizedBox(height: 12),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                FilledButton.icon(onPressed: _busy || !_dirty ? null : _save,
-                  icon: const Icon(Icons.save_outlined), label: const Text('ذخیره پیش‌نویس')),
-                FilledButton.tonalIcon(onPressed: _busy || _dirty || !_hasDraft ? null : _publish,
-                  icon: const Icon(Icons.publish), label: const Text('انتشار')),
-                OutlinedButton.icon(onPressed: _busy ? null : () async {
-                  if (!_dirty || await _confirm('تازه‌سازی', 'تغییرات ذخیره‌نشده کنار گذاشته می‌شوند.')) {
-                    if (mounted) await _load();
-                  }
-                }, icon: const Icon(Icons.refresh), label: const Text('تازه‌سازی')),
-              ]),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  FilledButton.icon(
+                    onPressed: _busy || !_dirty ? null : _save,
+                    icon: const Icon(Icons.save_outlined),
+                    label: const Text('ذخیره پیش‌نویس'),
+                  ),
+                  FilledButton.tonalIcon(
+                    onPressed: _busy || _dirty || !_hasDraft ? null : _publish,
+                    icon: const Icon(Icons.publish),
+                    label: const Text('انتشار'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _busy
+                        ? null
+                        : () async {
+                            if (!_dirty ||
+                                await _confirm(
+                                  'تازه‌سازی',
+                                  'تغییرات ذخیره‌نشده کنار گذاشته می‌شوند.',
+                                )) {
+                              if (mounted) await _load();
+                            }
+                          },
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('تازه‌سازی'),
+                  ),
+                ],
+              ),
               if (_busy) const LinearProgressIndicator(),
-              if (_error != null) Padding(padding: const EdgeInsets.all(12),
-                child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Text(
+                    _error!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ),
               if (groups.isNotEmpty) ...[
                 const SizedBox(height: 16),
-                Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (final group in groups) ChoiceChip(label: Text(group),
-                    selected: _group == group, onSelected: _busy ? null : (_) => setState(() {
-                      _group = group;
-                      _selectedKey = null;
-                    })),
-                ]),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final group in groups)
+                      ChoiceChip(
+                        label: Text(group),
+                        selected: _group == group,
+                        onSelected: _busy
+                            ? null
+                            : (_) => setState(() {
+                                _group = group;
+                                _selectedKey = null;
+                              }),
+                      ),
+                  ],
+                ),
                 if (_selectedKey != null)
-                  Align(alignment: Alignment.centerRight, child: TextButton.icon(
-                    onPressed: () => setState(() => _selectedKey = null),
-                    icon: const Icon(Icons.arrow_back),
-                    label: const Text('نمایش همهٔ کنترل‌های این بخش'),
-                  )),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: () => setState(() => _selectedKey = null),
+                      icon: const Icon(Icons.arrow_back),
+                      label: const Text('نمایش همهٔ کنترل‌های این بخش'),
+                    ),
+                  ),
                 const SizedBox(height: 20),
-                LayoutBuilder(builder: (context, constraints) {
-                  final editor = Column(children: [
-                    for (final entry in entries) _field(entry.key, entry.value),
-                  ]);
-                  final preview = SizedBox(
-                    height: 650,
-                    child: HomepagePreview(fields: _fields, onSelect: _selectField),
-                  );
-                  return constraints.maxWidth >= 900
-                    ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Expanded(flex: 2, child: Card(child: Padding(
-                        padding: const EdgeInsets.all(16), child: editor))),
-                      const SizedBox(width: 16),
-                      Expanded(flex: 3, child: Card(child: preview)),
-                    ])
-                    : Column(children: [
-                      Card(child: preview),
-                      const SizedBox(height: 16),
-                      Card(child: Padding(padding: const EdgeInsets.all(16), child: editor)),
-                    ]);
-                }),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final editor = Column(
+                      children: [
+                        for (final entry in entries)
+                          _field(entry.key, entry.value),
+                      ],
+                    );
+                    final preview = SizedBox(
+                      height: 650,
+                      child: HomepagePreview(
+                        fields: _fields,
+                        onSelect: _selectField,
+                      ),
+                    );
+                    return constraints.maxWidth >= 900
+                        ? Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                flex: 2,
+                                child: Card(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(16),
+                                    child: editor,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(flex: 3, child: Card(child: preview)),
+                            ],
+                          )
+                        : Column(
+                            children: [
+                              Card(child: preview),
+                              const SizedBox(height: 16),
+                              Card(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: editor,
+                                ),
+                              ),
+                            ],
+                          );
+                  },
+                ),
                 const Divider(),
-                Text('تاریخچهٔ انتشار', style: Theme.of(context).textTheme.titleLarge),
-                ListTile(title: const Text('نسخهٔ اصلی طراحی سایت'), trailing: TextButton(
-                  onPressed: _busy || _published == 0 ? null : () => _rollback(0), child: const Text('بازگردانی'))),
+                Text(
+                  'تاریخچهٔ انتشار',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                ListTile(
+                  title: const Text('نسخهٔ اصلی طراحی سایت'),
+                  trailing: TextButton(
+                    onPressed: _busy || _published == 0
+                        ? null
+                        : () => _rollback(0),
+                    child: const Text('بازگردانی'),
+                  ),
+                ),
                 for (final item in _history)
-                  ListTile(title: Text('نسخهٔ ${item['version']}'), subtitle: Text('${item['published_at']}'),
-                    trailing: TextButton(onPressed: _busy || item['version'] == _published ? null :
-                      () => _rollback(item['version'] as int), child: const Text('بازگردانی'))),
+                  ListTile(
+                    title: Text('نسخهٔ ${item['version']}'),
+                    subtitle: Text('${item['published_at']}'),
+                    trailing: TextButton(
+                      onPressed: _busy || item['version'] == _published
+                          ? null
+                          : () => _rollback(item['version'] as int),
+                      child: const Text('بازگردانی'),
+                    ),
+                  ),
               ],
             ],
           ),
