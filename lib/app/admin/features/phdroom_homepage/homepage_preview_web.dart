@@ -27,7 +27,10 @@ class _HomepagePreviewState extends State<HomepagePreview> {
   late final String _origin;
   StreamSubscription<html.MessageEvent>? _messages;
   bool _ready = false;
+  bool _handshakeStarted = false;
   bool _linkTesting = false;
+  int _nextRevision = 0;
+  int? _pendingRevision;
   String? _selected;
   Map<String, String> _lastFields = {};
 
@@ -86,8 +89,14 @@ class _HomepagePreviewState extends State<HomepagePreview> {
     final data = event.data;
     if (data is! Map || data['type'] != 'phdroom-homepage-editor') return;
     if (data['action'] == 'ready') {
+      if (_handshakeStarted) return;
+      _handshakeStarted = true;
       _ready = true;
       _sendFields(full: true);
+    } else if (data['action'] == 'ack' && data['revision'] == _pendingRevision) {
+      _pendingRevision = null;
+      _linkTest(_linkTesting);
+      _sendFields();
     } else if (data['action'] == 'select' && data['key'] is String) {
       final key = data['key'] as String;
       _selected = key;
@@ -97,6 +106,7 @@ class _HomepagePreviewState extends State<HomepagePreview> {
   }
 
   void _sendFields({bool full = false}) {
+    if (!_ready || _pendingRevision != null) return;
     final fields = full
         ? Map<String, String>.from(widget.fields)
         : Map<String, String>.fromEntries(
@@ -106,11 +116,14 @@ class _HomepagePreviewState extends State<HomepagePreview> {
           );
     if (fields.isEmpty) return;
     _lastFields = Map<String, String>.from(widget.fields);
+    final revision = ++_nextRevision;
+    _pendingRevision = revision;
     _frame.contentWindow?.postMessage(
       jsonDecode(
         jsonEncode({
           'type': 'phdroom-homepage-editor',
           'action': 'set-fields',
+          'revision': revision,
           'fields': fields,
         }),
       ),

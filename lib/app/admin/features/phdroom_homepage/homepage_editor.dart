@@ -265,6 +265,12 @@ class _PhdRoomHomepageEditorState extends State<PhdRoomHomepageEditor> {
   Widget _field(String key, Map<String, dynamic> spec) {
     final label = spec['label'] as String;
     final value = _fields[key] ?? '';
+    if (key == 'hero.transition') {
+      return _choiceField(key, label, const {
+        'cinematic': 'حرکت سینمایی',
+        'fade': 'محو و ظاهرشدن',
+      });
+    }
     if (key == 'hero.animation.mode') {
       return _choiceField(key, label, const {
         'automatic': 'چرخش خودکار',
@@ -311,12 +317,33 @@ class _PhdRoomHomepageEditorState extends State<PhdRoomHomepageEditor> {
                           : () => _moveHero(order[position], 1),
                       icon: const Icon(Icons.arrow_downward),
                     ),
+                    IconButton(
+                      tooltip: 'حذف از نمایش',
+                      onPressed: _busy || order.length == 1
+                          ? null
+                          : () => _setHeroVisible(order[position], false),
+                      icon: const Icon(Icons.remove_circle_outline),
+                    ),
                   ],
                 ),
               ),
             ),
+          for (var slide = 0; slide < 5; slide++)
+            if (!order.contains(slide))
+              ListTile(
+                title: Text(_fields['hero.$slide.label'] ?? 'اسلاید ${slide + 1}'),
+                subtitle: const Text('در پیش‌نمایش پنهان است'),
+                trailing: IconButton(
+                  tooltip: 'افزودن به نمایش',
+                  onPressed: _busy ? null : () => _setHeroVisible(slide, true),
+                  icon: const Icon(Icons.add_circle_outline),
+                ),
+              ),
         ],
       );
+    }
+    if (key.startsWith('hero.') && key.endsWith('.accent')) {
+      return _accentField(key, label, value);
     }
     if (spec['kind'] == 'image') {
       return Padding(
@@ -383,26 +410,105 @@ class _PhdRoomHomepageEditorState extends State<PhdRoomHomepageEditor> {
         .split(',')
         .map(int.tryParse)
         .toList();
-    if (parsed.length != 5 || parsed.any((item) => item == null)) {
+    if (parsed.isEmpty ||
+        parsed.length > 5 ||
+        parsed.any((item) => item == null)) {
       return [0, 1, 2, 3, 4];
     }
     final order = parsed.cast<int>();
-    return order.toSet().length == 5 &&
+    return order.toSet().length == order.length &&
             order.every((item) => item >= 0 && item < 5)
         ? order
         : [0, 1, 2, 3, 4];
   }
 
+  void _setHeroVisible(int slide, bool visible) {
+    final order = _heroOrder();
+    if (visible && !order.contains(slide)) {
+      order.add(slide);
+    } else if (!visible && order.length > 1) {
+      order.remove(slide);
+    }
+    setState(() => _fields['hero.order'] = order.join(','));
+  }
+
   void _moveHero(int slide, int step) {
     final order = _heroOrder();
     final position = order.indexOf(slide);
-    final destination = (position + step).clamp(0, order.length - 1) as int;
+    final destination = (position + step).clamp(0, order.length - 1);
     if (position == destination) return;
     order.removeAt(position);
     order.insert(destination, slide);
     setState(() {
       _fields['hero.order'] = order.join(',');
     });
+  }
+
+  Widget _accentField(String key, String label, String value) {
+    const palette = [
+      '#5ebaff',
+      '#71dbff',
+      '#c29aff',
+      '#52efd6',
+      '#ffb964',
+      '#ffffff',
+      '#222b45',
+      '#f06a77',
+    ];
+    final valid = RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(value);
+    final color = valid
+        ? Color(int.parse(value.substring(1), radix: 16) | 0xff000000)
+        : Colors.transparent;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TextFormField(
+        key: ValueKey('$key-$_generation'),
+        enabled: !_busy,
+        initialValue: value,
+        maxLength: 7,
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+          prefixIcon: Icon(Icons.circle, color: color),
+          suffixIcon: IconButton(
+            tooltip: 'انتخاب رنگ',
+            onPressed: _busy
+                ? null
+                : () async {
+                    final selected = await showDialog<String>(
+                      context: context,
+                      builder: (context) => AlertDialog(
+                        title: Text(label),
+                        content: Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final hex in palette)
+                              IconButton(
+                                tooltip: hex,
+                                onPressed: () => Navigator.pop(context, hex),
+                                icon: Icon(
+                                  Icons.circle,
+                                  color: Color(
+                                    int.parse(hex.substring(1), radix: 16) |
+                                        0xff000000,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    );
+                    if (selected != null && mounted) {
+                      setState(() => _fields[key] = selected);
+                    }
+                  },
+            icon: const Icon(Icons.palette_outlined),
+          ),
+        ),
+        onChanged: (next) => setState(() => _fields[key] = next),
+      ),
+    );
   }
 
   Widget _choiceField(String key, String label, Map<String, String> choices) {
